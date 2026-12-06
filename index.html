@@ -27,7 +27,7 @@ button:disabled{opacity:.45;cursor:default}
 .score{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
 #score{font-size:clamp(56px,11vw,88px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 #verdict{font-size:20px;font-weight:600}
-.track{position:relative;height:34px;border-radius:9px;margin:18px 0 6px;background:linear-gradient(90deg,var(--dark) 0 35%,var(--mid) 35% 65%,var(--bright) 65% 100%)}
+.track{position:relative;height:34px;border-radius:9px;margin:18px 0 6px;background:linear-gradient(90deg,var(--dark) 0 45%,var(--mid) 45% 55%,var(--bright) 55% 100%)}
 .needle{position:absolute;top:-6px;bottom:-6px;width:4px;margin-left:-2px;background:var(--needle);border-radius:2px;transition:left .25s}
 .refm{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed var(--ref)}
 .labels{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
@@ -64,7 +64,7 @@ li{margin-bottom:8px}
 <section class="gauge">
   <div class="score"><span id="score">–</span><span id="verdict">Dites votre phrase</span></div>
   <div class="track"><div class="refm" id="refm"></div><div class="needle" id="needle" style="left:0;opacity:0"></div></div>
-  <div class="labels"><span>Sombre</span><span>Neutre</span><span>Claire, féminine</span></div>
+  <div class="labels"><span>Plus sombre</span><span>Repère</span><span>Plus claire</span></div>
   <div class="legend" id="legend">Pointillés : votre repère</div>
   <div class="nums">
     <div class="num"><small>Résonance F2</small><b id="f2">–</b><small>la plus parlante · cible ≈ 1 900 Hz</small></div>
@@ -83,21 +83,20 @@ li{margin-bottom:8px}
   <li>Essayez ensuite <b>une seule chose à la fois</b> : un léger sourire, la langue plus en avant, la « petite voix »… Gardez ce qui fait passer la barre au-delà des pointillés, laissez tomber le reste.</li>
   <li>Faites une pause d'une seconde entre deux phrases : c'est ce qui déclenche la note.</li>
 </ol>
-<p class="note">Les chiffres sont indicatifs : une différence de 5 points ou moins entre deux essais n'est pas significative. Pièce calme, micro à 20 ou 30 cm, toujours à la même distance.</p>
+<p class="note">Les chiffres sont indicatifs : une différence de 10 points ou moins entre deux essais n'est pas significative. Pièce calme, micro à 20 ou 30 cm, toujours à la même distance.</p>
 </main>
 
 <script>
 {
 const $=id=>document.getElementById(id);
-const LS='miroir-resonance-ref-v2',FS=11000;
+const LS='miroir-resonance-ref-v3',FS=11000;
 let ctx=null,an=null,stream=null,running=false,decim=1,buf=null;
-let utt=[],lastVoiced=0,tries=[],noise=0.002,refScore=null;
+let utt=[],lastVoiced=0,tries=[],noise=0.002,refF2=null,refScore=50;
 const fs=FS;
 
-function scoreOf(f2){const s=100*(f2-1200)/900;return Math.max(0,Math.min(100,s));} // note basée sur F2, la mesure la plus fiable
-try{const v=JSON.parse(localStorage.getItem(LS));if(v&&typeof v.s==='number')refScore=v.s;}catch(e){}
-if(refScore===null)refScore=scoreOf(1717); // repère mesuré sur l'enregistrement du 6 décembre
-function showRef(){$('refm').style.left=refScore+'%';$('legend').textContent='Pointillés : votre repère ('+Math.round(refScore)+')';}
+function scoreOf(f2){if(refF2===null)return 50;const s=50+(f2-refF2)/6;return Math.max(0,Math.min(100,s));} // 50 = repère ; +100 Hz de F2 ≈ +17 points
+try{const v=JSON.parse(localStorage.getItem(LS));if(v&&typeof v.f2==='number')refF2=v.f2;}catch(e){}
+function showRef(){$('refm').style.left=refScore+'%';$('legend').textContent=refF2===null?'Votre première phrase servira de repère':'Pointillés : votre repère ('+Math.round(refF2)+' Hz)';}
 showRef();
 
 async function start(){
@@ -114,8 +113,8 @@ async function start(){
 function stop(){running=false;try{stream.getTracks().forEach(t=>t.stop());ctx.close();}catch(e){}
   $('go').textContent='Démarrer le micro';$('status').textContent='Micro arrêté';}
 $('go').onclick=()=>running?stop():start();
-$('setref').onclick=()=>{if(!tries.length)return;refScore=tries[0].s;showRef();
-  try{localStorage.setItem(LS,JSON.stringify({s:refScore}));}catch(e){}renderTries();};
+$('setref').onclick=()=>{if(!tries.length)return;setRef(tries[0].f2);};
+function setRef(f){refF2=f;showRef();try{localStorage.setItem(LS,JSON.stringify({f2:refF2}));}catch(e){}tries.forEach(t=>t.s=scoreOf(t.f2));renderTries();}
 
 // ---------- analyse (LPC, réglages proches de Praat) ----------
 function lpc(x,p){
@@ -160,15 +159,15 @@ const med=a=>{const s=a.slice().sort((u,v)=>u-v);return s.length?s[s.length>>1]:
 function show(fr,final){
   const f2=med(fr.map(f=>f.f2)),f3=med(fr.map(f=>f.f3)),f0=med(fr.map(f=>f.f0)),s=scoreOf(f2);
   $('score').textContent=Math.round(s);
-  $('verdict').textContent=(s<35?'Plutôt sombre':s<65?'Neutre':'Claire, féminine')+(final?'':' (en cours…)');
+  $('verdict').textContent=(refF2===null?'Repère en cours':s<45?'Plus sombre que le repère':s<=55?'Comme votre repère':'Plus claire que le repère')+(final?'':' (en cours…)');
   $('needle').style.left=s+'%';$('needle').style.opacity=final?1:.5;
   $('f2').textContent=Math.round(f2)+' Hz';$('f3').textContent=Math.round(f3)+' Hz';$('f0').textContent=Math.round(f0)+' Hz';
   return {s,f2,f3};
 }
 function renderTries(){
   if(!tries.length)return;
-  $('tries').innerHTML=tries.map((t,i)=>{const d=Math.round(t.s-refScore);
-    return '<div class="try"><span>Essai '+(tries.length-i)+'</span><div class="t"><div class="f" style="width:'+t.s.toFixed(1)+'%"></div><div class="r" style="left:'+refScore.toFixed(1)+'%"></div></div><span class="v"><b>'+Math.round(t.s)+'</b> <small>'+Math.round(t.f2)+' Hz · '+(d>0?'+':'')+d+'</small></span></div>';}).join('');
+  $('tries').innerHTML=tries.map((t,i)=>{const d=Math.round(t.f2-refF2);
+    return '<div class="try"><span>Essai '+(tries.length-i)+'</span><div class="t"><div class="f" style="width:'+t.s.toFixed(1)+'%"></div><div class="r" style="left:'+refScore.toFixed(1)+'%"></div></div><span class="v"><b>'+Math.round(t.s)+'</b> <small>'+Math.round(t.f2)+' Hz · '+(d>0?'+':'')+d+' Hz</small></span></div>';}).join('');
 }
 
 function loop(){
@@ -179,7 +178,7 @@ function loop(){
   const now=performance.now(),r=analyse(x);
   if(r){utt.push(r);lastVoiced=now;if(utt.length>=10&&utt.length%6===0)show(utt,false);}
   else if(utt.length&&now-lastVoiced>900){
-    if(utt.length>=40){const t=show(utt,true);tries.unshift(t);tries=tries.slice(0,10);renderTries();$('setref').disabled=false;
+    if(utt.length>=40){const t=show(utt,true);tries.unshift(t);if(refF2===null)setRef(t.f2);tries=tries.slice(0,10);renderTries();$('setref').disabled=false;
       $('status').textContent='Essai noté. Dites la phrase à nouveau quand vous voulez.';}
     else $('status').textContent='Phrase trop courte, recommencez.';
     utt=[];
