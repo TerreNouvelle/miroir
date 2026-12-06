@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Miroir de résonance</title>
+<title>Miroir de voix</title>
 <style>
 /* VOICE everyday, calm, encouraging
-   IDEA a mirror for the voice timbre: each spoken phrase gets a score, dark to bright
-   PICTURE the gauge + the list of attempts as bars against the reference
-   COLOUR white / deep ink, lavender "sombre", rose "claire", coral needle, violet reference
+   IDEA a voice mirror: one femininity score, split into pitch and resonance
+   PICTURE big score + two bars (hauteur, résonance) with zones, then the attempts
+   COLOUR white / deep ink, lavender masculine side, rose feminine side, coral marks
    TYPE system sans
-   LAYOUT title, buttons, gauge, attempts, how-to */
-:root{color-scheme:light dark;--bg:light-dark(#fbfaf9,#16131a);--ink:light-dark(#1d1822,#f2eef5);--mute:light-dark(#6c6472,#a89fae);--line:light-dark(#e4dfe8,#332c3a);--dark:light-dark(#d9d3e6,#3a3150);--mid:light-dark(#efe4ee,#4a3a4e);--bright:light-dark(#fbd9df,#6b3343);--needle:#e2445c;--ref:light-dark(#4b3d8f,#b8a8ff)}
+   LAYOUT title, buttons, score card, attempts, how-to */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf9,#16131a);--ink:light-dark(#1d1822,#f2eef5);--mute:light-dark(#6c6472,#a89fae);--line:light-dark(#e4dfe8,#332c3a);--dark:light-dark(#d9d3e6,#3a3150);--mid:light-dark(#efe4ee,#4a3a4e);--bright:light-dark(#fbd9df,#6b3343);--needle:#e2445c}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 main{max-width:900px;margin:0 auto;padding:28px max(5vw,16px) 48px}
@@ -21,83 +21,96 @@ p{margin:0 0 12px}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 22px}
 button{font:inherit;font-weight:600;padding:11px 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:44px}
 button.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-button:disabled{opacity:.45;cursor:default}
 #status{color:var(--mute);font-size:15px}
-.gauge{border:1px solid var(--line);border-radius:16px;padding:20px}
+.card{border:1px solid var(--line);border-radius:16px;padding:20px}
 .score{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
 #score{font-size:clamp(56px,11vw,88px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 #verdict{font-size:20px;font-weight:600}
-.track{position:relative;height:34px;border-radius:9px;margin:18px 0 6px;background:linear-gradient(90deg,var(--dark) 0 45%,var(--mid) 45% 55%,var(--bright) 55% 100%)}
-.needle{position:absolute;top:-6px;bottom:-6px;width:4px;margin-left:-2px;background:var(--needle);border-radius:2px;transition:left .25s}
-.refm{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed var(--ref)}
+.sub{margin-top:20px}
+.subh{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.subh b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.track{position:relative;height:22px;border-radius:7px;margin:6px 0 4px;background:linear-gradient(90deg,var(--dark) 0 40%,var(--mid) 40% 70%,var(--bright) 70% 100%)}
+.needle{position:absolute;top:-5px;bottom:-5px;width:4px;margin-left:-2px;background:var(--needle);border-radius:2px;transition:left .25s;opacity:0}
 .labels{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
-.legend{font-size:13px;color:var(--ref);margin-top:6px}
-.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-top:18px}
-.num{border:1px solid var(--line);border-radius:12px;padding:10px 14px}
-.num b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
-.num small{color:var(--mute);font-size:13px}
 h2{font-size:22px;margin:34px 0 10px}
 .tries{display:grid;gap:8px}
-.try{display:grid;grid-template-columns:5.5em minmax(0,1fr) 9.5em;gap:12px;align-items:center;font-size:15px}
+.try{display:grid;grid-template-columns:5em minmax(0,1fr) 10.5em;gap:12px;align-items:center;font-size:15px}
 .try .t{position:relative;height:22px;border-radius:6px;background:var(--line)}
 .try .f{position:absolute;inset:0 auto 0 0;border-radius:6px;background:var(--needle)}
-.try .r{position:absolute;top:-4px;bottom:-4px;border-left:2px dashed var(--ref)}
 .try .v{font-variant-numeric:tabular-nums;white-space:nowrap}
 .try .v small{color:var(--mute)}
-.empty{color:var(--mute)}
+.empty,.note{color:var(--mute)}
+.note{font-size:14px;margin-top:18px}
+.calib{font-size:14px;color:var(--mute);margin-top:14px}
+.calib button{font-size:14px;min-height:36px;padding:6px 12px;margin-left:6px}
 ol{padding-left:22px;margin:0}
 li{margin-bottom:8px}
-.note{font-size:14px;color:var(--mute);margin-top:18px}
 </style>
 </head>
 <body>
 <main>
-<h1>Miroir de résonance</h1>
-<p class="lead">Dites une phrase, faites une petite pause : vous obtenez aussitôt une note de résonance, de « sombre » à « claire ». La hauteur de la voix n'entre pas en compte.</p>
+<h1>Miroir de voix</h1>
+<p class="lead">Dites une phrase puis faites une petite pause : vous obtenez une note de féminité, qui combine la hauteur et la résonance de votre voix.</p>
 
 <div class="bar">
   <button id="go" class="main">Démarrer le micro</button>
-  <button id="setref" disabled>Prendre le dernier essai comme repère</button>
   <span id="status">Micro arrêté</span>
 </div>
 
-<section class="gauge">
+<section class="card">
   <div class="score"><span id="score">–</span><span id="verdict">Dites votre phrase</span></div>
-  <div class="track"><div class="refm" id="refm"></div><div class="needle" id="needle" style="left:0;opacity:0"></div></div>
-  <div class="labels"><span>Plus sombre</span><span>Repère</span><span>Plus claire</span></div>
-  <div class="legend" id="legend">Pointillés : votre repère</div>
-  <div class="nums">
-    <div class="num"><small>Résonance F2</small><b id="f2">–</b><small>la plus parlante · cible ≈ 1 900 Hz</small></div>
-    <div class="num"><small>Résonance F3</small><b id="f3">–</b><small>pour information, moins fiable</small></div>
-    <div class="num"><small>Hauteur</small><b id="f0">–</b><small>déjà bonne au-dessus de 180 Hz</small></div>
+  <div class="sub">
+    <div class="subh"><span>Hauteur <small class="empty">(40 % de la note)</small></span><b id="f0">–</b></div>
+    <div class="track"><div class="needle" id="n0"></div></div>
+    <div class="labels"><span>145 Hz</span><span>170</span><span>195 Hz et plus</span></div>
   </div>
+  <div class="sub">
+    <div class="subh"><span>Résonance <small class="empty">(60 % de la note)</small></span><b id="f2">–</b></div>
+    <div class="track"><div class="needle" id="n2"></div></div>
+    <div class="labels"><span>Sombre</span><span>Neutre</span><span>Claire</span></div>
+  </div>
+  <p class="calib" id="calib"></p>
 </section>
 
 <h2>Vos essais</h2>
 <div class="tries" id="tries"><p class="empty">Vos phrases apparaîtront ici, la plus récente en haut.</p></div>
 
-<h2>Comment s'en servir</h2>
+<h2>Comment lire la note</h2>
 <ol>
-  <li>Répétez toujours la <b>même phrase</b>, par exemple « Bonjour, je vous écoute, que puis-je faire pour vous ? ». La résonance dépend des voyelles : seule la même phrase permet de comparer.</li>
-  <li>Dites-la une première fois normalement, puis cliquez sur « Prendre le dernier essai comme repère ».</li>
-  <li>Essayez ensuite <b>une seule chose à la fois</b> : un léger sourire, la langue plus en avant, la « petite voix »… Gardez ce qui fait passer la barre au-delà des pointillés, laissez tomber le reste.</li>
-  <li>Faites une pause d'une seconde entre deux phrases : c'est ce qui déclenche la note.</li>
+  <li><b>70 et plus</b> : voix généralement perçue comme féminine. <b>50 à 70</b> : zone ambiguë, c'est là qu'on peut vous dire « monsieur » au téléphone. <b>Moins de 50</b> : plutôt perçue comme masculine.</li>
+  <li><b>Étalonnage</b> : sur chaque appareil, votre toute première phrase sert d'étalon. Dites-la avec votre voix habituelle, celle du 6 décembre. Ne recommencez l'étalonnage que si vous changez d'appareil, sinon vous effacez vos progrès.</li>
+  <li>Répétez toujours la <b>même phrase</b>, par exemple « Bonjour, je vous écoute, que puis-je faire pour vous ? », à la même distance du micro.</li>
+  <li>Essayez une seule chose à la fois (sourire, langue en avant, « petite voix ») et gardez ce qui fait monter la résonance.</li>
 </ol>
-<p class="note">Les chiffres sont indicatifs : une différence de 10 points ou moins entre deux essais n'est pas significative. Pièce calme, micro à 20 ou 30 cm, toujours à la même distance.</p>
+<p class="note">Note indicative, pas un verdict : la perception d'une voix dépend aussi de l'intonation, du débit et des mots. Un écart de moins de 5 points entre deux essais n'est pas significatif.</p>
 </main>
 
 <script>
 {
 const $=id=>document.getElementById(id);
-const LS='miroir-resonance-ref-v3',FS=11000;
+const LS='miroir-voix-calib-v1',FS=11000,BASE_F2=1717; // F2 de référence mesuré avec précision le 6 décembre
 let ctx=null,an=null,stream=null,running=false,decim=1,buf=null;
-let utt=[],lastVoiced=0,tries=[],noise=0.002,refF2=null,refScore=50;
+let utt=[],lastVoiced=0,tries=[],noise=0.002,calF2=null;
 const fs=FS;
+try{const v=JSON.parse(localStorage.getItem(LS));if(v&&typeof v.f2==='number')calF2=v.f2;}catch(e){}
 
-function scoreOf(f2){if(refF2===null)return 50;const s=50+(f2-refF2)/6;return Math.max(0,Math.min(100,s));} // 50 = repère ; +100 Hz de F2 ≈ +17 points
-try{const v=JSON.parse(localStorage.getItem(LS));if(v&&typeof v.f2==='number')refF2=v.f2;}catch(e){}
-function showRef(){$('refm').style.left=refScore+'%';$('legend').textContent=refF2===null?'Votre première phrase servira de repère':'Pointillés : votre repère ('+Math.round(refF2)+' Hz)';}
-showRef();
+const clamp=x=>Math.max(0,Math.min(100,x));
+const pitchScore=f0=>clamp((f0-145)/50*100);
+const resF2=f2=>calF2?BASE_F2*f2/calF2:f2;          // F2 ramené à l'échelle de référence
+const resScore=f2=>clamp((resF2(f2)-1500)/450*100);  // 1500 Hz → 0, 1950 Hz → 100
+const total=(f0,f2)=>0.4*pitchScore(f0)+0.6*resScore(f2);
+const verdict=s=>s>=70?'Perçue féminine':s>=50?'Zone ambiguë':'Plutôt perçue masculine';
+
+function showCalib(){
+  $('calib').innerHTML='';
+  const t=document.createElement('span');
+  t.textContent=calF2?'Appareil étalonné.':'Pas encore étalonné : votre première phrase servira d\'étalon.';
+  $('calib').appendChild(t);
+  if(calF2){const b=document.createElement('button');b.textContent='Refaire l\'étalonnage';
+    b.onclick=()=>{calF2=null;try{localStorage.removeItem(LS);}catch(e){}tries=[];$('tries').innerHTML='<p class="empty">Étalonnage effacé : dites votre phrase habituelle.</p>';showCalib();};
+    $('calib').appendChild(b);}
+}
+showCalib();
 
 async function start(){
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});}
@@ -113,8 +126,6 @@ async function start(){
 function stop(){running=false;try{stream.getTracks().forEach(t=>t.stop());ctx.close();}catch(e){}
   $('go').textContent='Démarrer le micro';$('status').textContent='Micro arrêté';}
 $('go').onclick=()=>running?stop():start();
-$('setref').onclick=()=>{if(!tries.length)return;setRef(tries[0].f2);};
-function setRef(f){refF2=f;showRef();try{localStorage.setItem(LS,JSON.stringify({f2:refF2}));}catch(e){}tries.forEach(t=>t.s=scoreOf(t.f2));renderTries();}
 
 // ---------- analyse (LPC, réglages proches de Praat) ----------
 function lpc(x,p){
@@ -156,20 +167,22 @@ function analyse(x){
 }
 const med=a=>{const s=a.slice().sort((u,v)=>u-v);return s.length?s[s.length>>1]:NaN;};
 
+
 function show(fr,final){
-  const f2=med(fr.map(f=>f.f2)),f3=med(fr.map(f=>f.f3)),f0=med(fr.map(f=>f.f0)),s=scoreOf(f2);
+  const f2=med(fr.map(f=>f.f2)),f0=med(fr.map(f=>f.f0));
+  const s=total(f0,f2),p=pitchScore(f0),r=resScore(f2);
   $('score').textContent=Math.round(s);
-  $('verdict').textContent=(refF2===null?'Repère en cours':s<45?'Plus sombre que le repère':s<=55?'Comme votre repère':'Plus claire que le repère')+(final?'':' (en cours…)');
-  $('needle').style.left=s+'%';$('needle').style.opacity=final?1:.5;
-  $('f2').textContent=Math.round(f2)+' Hz';$('f3').textContent=Math.round(f3)+' Hz';$('f0').textContent=Math.round(f0)+' Hz';
-  return {s,f2,f3};
+  $('verdict').textContent=verdict(s)+(final?'':' (en cours…)');
+  $('f0').textContent=Math.round(f0)+' Hz · '+Math.round(p)+'/100';
+  $('f2').textContent=Math.round(resF2(f2))+' Hz · '+Math.round(r)+'/100';
+  $('n0').style.left=p+'%';$('n2').style.left=r+'%';$('n0').style.opacity=$('n2').style.opacity=final?1:.5;
+  return {f0,f2};
 }
 function renderTries(){
   if(!tries.length)return;
-  $('tries').innerHTML=tries.map((t,i)=>{const d=Math.round(t.f2-refF2);
-    return '<div class="try"><span>Essai '+(tries.length-i)+'</span><div class="t"><div class="f" style="width:'+t.s.toFixed(1)+'%"></div><div class="r" style="left:'+refScore.toFixed(1)+'%"></div></div><span class="v"><b>'+Math.round(t.s)+'</b> <small>'+Math.round(t.f2)+' Hz · '+(d>0?'+':'')+d+' Hz</small></span></div>';}).join('');
+  $('tries').innerHTML=tries.map((t,i)=>{const s=total(t.f0,t.f2);
+    return '<div class="try"><span>Essai '+(tries.length-i)+'</span><div class="t"><div class="f" style="width:'+s.toFixed(1)+'%"></div></div><span class="v"><b>'+Math.round(s)+'</b> <small>H '+Math.round(pitchScore(t.f0))+' · R '+Math.round(resScore(t.f2))+'</small></span></div>';}).join('');
 }
-
 function loop(){
   if(!running)return;
   an.getFloatTimeDomainData(buf);
@@ -178,7 +191,9 @@ function loop(){
   const now=performance.now(),r=analyse(x);
   if(r){utt.push(r);lastVoiced=now;if(utt.length>=10&&utt.length%6===0)show(utt,false);}
   else if(utt.length&&now-lastVoiced>900){
-    if(utt.length>=40){const t=show(utt,true);tries.unshift(t);if(refF2===null)setRef(t.f2);tries=tries.slice(0,10);renderTries();$('setref').disabled=false;
+    if(utt.length>=40){
+      if(calF2===null){calF2=med(utt.map(f=>f.f2));try{localStorage.setItem(LS,JSON.stringify({f2:calF2}));}catch(e){}showCalib();}
+      const t=show(utt,true);tries.unshift(t);tries=tries.slice(0,10);renderTries();
       $('status').textContent='Essai noté. Dites la phrase à nouveau quand vous voulez.';}
     else $('status').textContent='Phrase trop courte, recommencez.';
     utt=[];
