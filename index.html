@@ -31,7 +31,7 @@ button:disabled{opacity:.45;cursor:default}
 .mh span{font-weight:600}
 .big{font-size:clamp(34px,8vw,48px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 .track{position:relative;height:30px;border-radius:9px;margin:8px 0 4px}
-.tp{background:linear-gradient(90deg,var(--dark) 0 50%,var(--mid) 50% 70%,var(--bright) 70% 100%)}
+.tp{background:linear-gradient(90deg,var(--dark) 0 25%,var(--mid) 25% 40%,var(--bright) 40% 100%)}
 .tr{background:linear-gradient(90deg,var(--dark) 0 40%,var(--mid) 40% 60%,var(--bright) 60% 100%)}
 .needle{position:absolute;top:-6px;bottom:-6px;width:5px;margin-left:-2.5px;background:var(--needle);border-radius:3px;transition:left .12s linear;opacity:0}
 .refm{position:absolute;top:-3px;bottom:-3px;left:50%;border-left:2px dashed var(--ref)}
@@ -63,7 +63,7 @@ li{margin-bottom:8px}
   <div class="meter">
     <div class="mh"><span>Hauteur</span><b class="big" id="lp">–</b></div>
     <div class="track tp"><div class="needle" id="np"></div></div>
-    <div class="labels"><span>145 Hz</span><span>170</span><span>195 Hz et plus</span></div>
+    <div class="labels"><span>140 Hz</span><span>190</span><span>240 Hz</span></div>
   </div>
   <div class="meter">
     <div class="mh"><span>Résonance</span><b id="lr" class="mute">–</b></div>
@@ -104,10 +104,10 @@ let ctx=null,an=null,stream=null,running=false,decim=1,buf=null;
 let utt=[],win=[],lastVoiced=0,tries=[],noise=0.002,refF2=null,lastUtt=null;
 const fs=FS;
 const clamp=x=>Math.max(0,Math.min(100,x));
-const pitchPos=f0=>clamp((f0-145)/50*100);           // 145 Hz → gauche, 170 → milieu, 195 et plus → droite
+const pitchPos=f0=>clamp((f0-140)/100*100);          // 140 Hz → gauche, 190 → milieu, 240 → droite
 const resPos=f2=>refF2?clamp(50+(f2-refF2)/250*50):50; // ±250 Hz autour de la bonne voix
 try{const v=JSON.parse(localStorage.getItem(LS));if(v&&typeof v.f2==='number')refF2=v.f2;}catch(e){}
-function showRef(){$('refm').hidden=!refF2;$('refinfo').textContent=refF2?'Repère « bonne voix » enregistré sur cet appareil.':'Dites une phrase avec votre meilleure voix, puis touchez « Cette phrase = ma bonne voix ».';}
+function showRef(){$('refm').hidden=!refF2;$('refinfo').textContent=refF2?'Repère « bonne voix » enregistré sur cet appareil. Zone rose de la hauteur : au-dessus de 180 Hz.':'Pour la résonance : dites une phrase avec votre meilleure voix, faites une pause d\'une seconde, puis touchez « Cette phrase = ma bonne voix ». Zone rose de la hauteur : au-dessus de 180 Hz.';}
 showRef();
 
 async function start(){
