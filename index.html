@@ -44,6 +44,8 @@ h2{font-size:22px;margin:34px 0 10px}
 .filebox{margin-bottom:18px}
 .pick{display:inline-flex;align-items:center;font-weight:600;padding:11px 18px;border-radius:10px;background:var(--ink);color:var(--bg);cursor:pointer;min-height:44px;margin-right:10px}
 .pick input{display:none}
+.paste{margin-top:12px;border:2px dashed var(--line);border-radius:12px;padding:14px;color:var(--mute);font-size:15px;min-height:56px;outline:none}
+.paste:focus,.paste.over{border-color:var(--needle);color:var(--ink)}
 .calib{font-size:14px;color:var(--mute);margin-top:14px}
 .calib button{font-size:14px;min-height:36px;padding:6px 12px;margin-left:6px}
 ol{padding-left:22px;margin:0}
@@ -64,6 +66,7 @@ li{margin-bottom:8px}
   <b>Mesure fiable : analyser un mémo vocal</b>
   <p class="calib">Enregistrez votre phrase avec le Dictaphone, enregistrez-la dans Fichiers, puis choisissez-la ici. Aucun étalonnage nécessaire.</p>
   <label class="pick">Choisir un mémo vocal<input type="file" id="file" accept="audio/*,.m4a,.wav,.mp3"></label>
+  <div id="paste" class="paste" contenteditable="true" role="textbox" aria-label="Zone pour coller un mémo vocal">Ou copiez le mémo dans Dictaphone, touchez ici puis « Coller ». Sur le Mac, vous pouvez aussi le glisser ici.</div>
   <span id="fstatus" class="calib"></span>
 </section>
 
@@ -209,6 +212,19 @@ async function analyseFile(f){
     $('fstatus').textContent='Analysé : '+(dec.duration).toFixed(0)+' s de son.';
   }catch(e){$('fstatus').textContent='Ce fichier n\'a pas pu être lu. Essayez un mémo .m4a du Dictaphone.';}
 }
+function audioFrom(list){for(const it of list||[]){const f=it.getAsFile?(it.kind==='file'?it.getAsFile():null):it;
+  if(f&&(/^audio|video\/mp4/.test(f.type)||/\.(m4a|wav|mp3|aac|caf|mp4)$/i.test(f.name||'')))return f;}return null;}
+const pz=$('paste'),ptxt=pz.textContent;
+document.addEventListener('paste',e=>{const cd=e.clipboardData;if(!cd)return;
+  const f=audioFrom(cd.items)||audioFrom(cd.files);e.preventDefault();pz.textContent=ptxt;pz.blur();
+  if(f)analyseFile(f);else $('fstatus').textContent='Aucun son trouvé dans ce qui a été collé. Utilisez plutôt « Choisir un mémo vocal ».';});
+pz.addEventListener('focus',()=>{pz.textContent='';});
+pz.addEventListener('blur',()=>{if(!pz.textContent.trim())pz.textContent=ptxt;});
+pz.addEventListener('input',()=>{pz.textContent='';});
+['dragover','dragenter'].forEach(ev=>pz.addEventListener(ev,e=>{e.preventDefault();pz.classList.add('over');}));
+pz.addEventListener('dragleave',()=>pz.classList.remove('over'));
+pz.addEventListener('drop',e=>{e.preventDefault();pz.classList.remove('over');const f=audioFrom(e.dataTransfer.files);
+  if(f)analyseFile(f);else $('fstatus').textContent='Ce fichier n\'est pas un enregistrement audio.';});
 $('file').onchange=e=>{const f=e.target.files&&e.target.files[0];if(f)analyseFile(f);e.target.value='';};
 function renderTries(){
   if(!tries.length)return;
