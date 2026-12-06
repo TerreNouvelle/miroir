@@ -34,7 +34,9 @@ button:disabled{opacity:.45;cursor:default}
 .fact{background:color-mix(in srgb,var(--bg) 65%,transparent);border-radius:12px;padding:10px 14px}
 .fact b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
 .fact small{color:var(--mute)}
-.fig{position:relative;height:120px;margin-top:14px}
+.fig{position:relative;height:110px;margin-top:4px}
+.ch{margin:14px 0 0;font-weight:600;font-size:15px}
+.ch small{font-weight:400;color:var(--mute)}
 .fig canvas{position:absolute;inset:0;width:100%;height:100%}
 .card{border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:18px}
 .score2{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-top:14px}
@@ -64,8 +66,13 @@ li{margin-bottom:8px}
     <div class="fact"><small>Hauteur</small><b id="f0">–</b><small>féminine au-dessus de 180 Hz</small></div>
     <div class="fact"><small>Résonance</small><b id="f2">–</b><small>féminine vers 1 900 Hz</small></div>
   </div>
+  <p class="ch">Note <small>(20 dernières s)</small></p>
   <div class="fig"><canvas id="trend"></canvas></div>
-  <p class="small mute" style="margin:6px 0 0">Courbe : la note sur les 2 dernières minutes.</p>
+  <p class="ch">Hauteur <small>(Hz, sur 5 s · pointillés : 180 Hz)</small></p>
+  <div class="fig"><canvas id="tp"></canvas></div>
+  <p class="ch">Résonance <small>(Hz, sur 5 s · pointillés : 1 750 et 1 900 Hz)</small></p>
+  <div class="fig"><canvas id="tr"></canvas></div>
+  <p class="small mute" style="margin:6px 0 0">Les courbes montrent les 2 dernières minutes, la plus récente à droite.</p>
 </section>
 
 <h2>Note fiable à partir d'un mémo vocal</h2>
@@ -179,7 +186,9 @@ function update(now){
   $('f2').textContent=f2?Math.round(f2)+' Hz':'à étalonner';
   if(s===null){$('verdict').textContent='Étalonnez d\'abord';$('score').textContent='–';$('panel').className='';return;}
   const [v,c]=verdictOf(s);$('verdict').textContent=v;$('score').textContent=Math.round(s);$('panel').className=c;
-  if(now-lastHist>1000){hist.push({t:now,s});lastHist=now;hist=hist.filter(h=>now-h.t<120000);draw(now);}
+  if(now-lastHist>1000){const k5=keep.filter(f=>now-f.t<5000);
+    hist.push({t:now,s,p:k5.length>15?med(k5.map(f=>f.f0)):null,r:k5.length>15?BEST_F2*med(k5.map(f=>f.f2))/calF2:null});
+    lastHist=now;hist=hist.filter(h=>now-h.t<120000);draw(now);}
 }
 function loop(){
   if(!running)return;
@@ -198,18 +207,23 @@ function loop(){
   if(!calUntil)update(now);
   requestAnimationFrame(loop);
 }
-const cv=$('trend');
-function draw(now){
-  const W=cv.clientWidth,H=cv.clientHeight,d=window.devicePixelRatio||1;if(!W)return;
+function plot(id,key,lo,hi,lines,fmt){
+  const cv=$(id),W=cv.clientWidth,H=cv.clientHeight,d=window.devicePixelRatio||1;if(!W)return;
   if(cv.width!==Math.round(W*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
   const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);
-  const y=s=>H-6-(s/100)*(H-12);
-  g.strokeStyle='rgba(120,110,130,.5)';g.setLineDash([4,4]);g.lineWidth=1;
-  [50,70].forEach(v=>{g.beginPath();g.moveTo(0,y(v));g.lineTo(W,y(v));g.stroke();});g.setLineDash([]);
-  g.strokeStyle='#e2445c';g.lineWidth=3;g.lineJoin='round';g.beginPath();
-  hist.forEach((h,i)=>{const px=W-(now-h.t)/120000*W;i?g.lineTo(px,y(h.s)):g.moveTo(px,y(h.s));});g.stroke();
+  const now=performance.now(),y=v=>H-6-((Math.max(lo,Math.min(hi,v))-lo)/(hi-lo))*(H-12);
+  g.strokeStyle='rgba(120,110,130,.55)';g.fillStyle='rgba(120,110,130,.9)';g.font='12px -apple-system,sans-serif';g.setLineDash([4,4]);g.lineWidth=1;
+  lines.forEach(v=>{g.beginPath();g.moveTo(0,y(v));g.lineTo(W,y(v));g.stroke();g.fillText(fmt(v),2,y(v)-3);});g.setLineDash([]);
+  g.strokeStyle='#e2445c';g.lineWidth=3;g.lineJoin='round';g.beginPath();let pen=false;
+  hist.forEach(h=>{const v=h[key];if(v==null){pen=false;return;}const px=W-(now-h.t)/120000*W;pen?g.lineTo(px,y(v)):g.moveTo(px,y(v));pen=true;});g.stroke();
+  const last=hist.length&&hist[hist.length-1][key];if(last!=null&&last!==false){g.fillStyle='#e2445c';g.font='bold 13px -apple-system,sans-serif';g.fillText(fmt(last),W-g.measureText(fmt(last)).width-2,14);}
 }
-if(window.ResizeObserver){const ro=new ResizeObserver(()=>draw(performance.now()));ro.observe(cv);}
+function draw(){
+  plot('trend','s',0,100,[50,70],v=>Math.round(v)+'');
+  plot('tp','p',130,300,[180],v=>Math.round(v)+' Hz');
+  plot('tr','r',1400,2100,[1750,1900],v=>Math.round(v)+' Hz');
+}
+if(window.ResizeObserver){const ro=new ResizeObserver(()=>draw());['trend','tp','tr'].forEach(i=>ro.observe($(i)));}
 
 // ---------- mémo vocal : note fiable ----------
 // (ps et rs définis plus haut)
