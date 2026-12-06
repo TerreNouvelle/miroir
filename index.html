@@ -89,12 +89,12 @@ li{margin-bottom:8px}
 <script>
 {
 const $=id=>document.getElementById(id);
-const LS='miroir-resonance-ref',FS=11000;
+const LS='miroir-resonance-ref-v2',FS=11000;
 let ctx=null,an=null,stream=null,running=false,decim=1,buf=null;
 let utt=[],lastVoiced=0,tries=[],noise=0.002,refScore=null;
 const fs=FS;
 
-function scoreOf(f2){const s=100*(f2-1500)/500;return Math.max(0,Math.min(100,s));} // note basée sur F2, la mesure la plus fiable
+function scoreOf(f2){const s=100*(f2-1200)/900;return Math.max(0,Math.min(100,s));} // note basée sur F2, la mesure la plus fiable
 try{const v=JSON.parse(localStorage.getItem(LS));if(v&&typeof v.s==='number')refScore=v.s;}catch(e){}
 if(refScore===null)refScore=scoreOf(1717); // repère mesuré sur l'enregistrement du 6 décembre
 function showRef(){$('refm').style.left=refScore+'%';$('legend').textContent='Pointillés : votre repère ('+Math.round(refScore)+')';}
@@ -168,7 +168,7 @@ function show(fr,final){
 function renderTries(){
   if(!tries.length)return;
   $('tries').innerHTML=tries.map((t,i)=>{const d=Math.round(t.s-refScore);
-    return '<div class="try"><span>Essai '+(tries.length-i)+'</span><div class="t"><div class="f" style="width:'+t.s.toFixed(1)+'%"></div><div class="r" style="left:'+refScore.toFixed(1)+'%"></div></div><span class="v"><b>'+Math.round(t.s)+'</b> <small>'+(d>0?'+':'')+d+' vs repère</small></span></div>';}).join('');
+    return '<div class="try"><span>Essai '+(tries.length-i)+'</span><div class="t"><div class="f" style="width:'+t.s.toFixed(1)+'%"></div><div class="r" style="left:'+refScore.toFixed(1)+'%"></div></div><span class="v"><b>'+Math.round(t.s)+'</b> <small>'+Math.round(t.f2)+' Hz · '+(d>0?'+':'')+d+'</small></span></div>';}).join('');
 }
 
 function loop(){
