@@ -188,12 +188,13 @@ function loop(){
   for(let i=0;i<512;i++){const q=off+i*decim,k=Math.floor(q),fr=q-k;x[i]=buf[k]*(1-fr)+buf[Math.min(k+1,buf.length-1)]*fr;}
   const now=performance.now(),r=analyse(x);
   if(r){r.t=now;r.e=rmsOf(x);
-    if(calUntil){calFrames.push(r);if(calUntil===-1)calUntil=now+60000;
-      const n=calFrames.length;$('status').textContent='Étalonnage : '+Math.min(100,Math.round(n/18))+' %… continuez à parler.';
-      if(n>=1800){const loud=pct(calFrames.map(f=>f.e),0.9);calF2=med(calFrames.filter(f=>f.e>=loud*0.35).map(f=>f.f2));
-        try{localStorage.setItem(LS,JSON.stringify({f2:calF2}));}catch(e){}calUntil=0;frames=[];info();$('status').textContent='Étalonnage terminé. Parlez normalement.';}}
+    if(calUntil){calFrames.push(r);if(calUntil===-1)calUntil=now+25000;
+      const left=Math.max(0,Math.ceil((calUntil-now)/1000));$('status').textContent='Étalonnage : encore '+left+' s… continuez à parler.';
+      if(now>=calUntil){
+        if(calFrames.length>=300){const loud=pct(calFrames.map(f=>f.e),0.9);calF2=med(calFrames.filter(f=>f.e>=loud*0.35).map(f=>f.f2));
+          try{localStorage.setItem(LS,JSON.stringify({f2:calF2}));}catch(e){}calUntil=0;frames=[];$('status').textContent='Étalonnage terminé. Parlez normalement.';}
+        else{calUntil=0;$('status').textContent='Étalonnage incomplet : pas assez de voix captée. Recommencez en parlant sans longues pauses.';}}}
     else frames.push(r);}
-  if(calUntil>0&&now>calUntil&&calFrames.length<1800){calUntil=0;$('status').textContent='Étalonnage incomplet : pas assez de voix. Recommencez en parlant sans pause.';}
   if(!calUntil)update(now);
   requestAnimationFrame(loop);
 }
