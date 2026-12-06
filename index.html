@@ -41,6 +41,9 @@ h2{font-size:22px;margin:34px 0 10px}
 .try .v small{color:var(--mute)}
 .empty,.note{color:var(--mute)}
 .note{font-size:14px;margin-top:18px}
+.filebox{margin-bottom:18px}
+.pick{display:inline-flex;align-items:center;font-weight:600;padding:11px 18px;border-radius:10px;background:var(--ink);color:var(--bg);cursor:pointer;min-height:44px;margin-right:10px}
+.pick input{display:none}
 .calib{font-size:14px;color:var(--mute);margin-top:14px}
 .calib button{font-size:14px;min-height:36px;padding:6px 12px;margin-left:6px}
 ol{padding-left:22px;margin:0}
@@ -50,12 +53,19 @@ li{margin-bottom:8px}
 <body>
 <main>
 <h1>Miroir de voix</h1>
-<p class="lead">Dites une phrase puis faites une petite pause : vous obtenez une note de féminité, qui combine la hauteur et la résonance de votre voix.</p>
+<p class="lead">Une note de féminité sur 100, qui combine la hauteur et la résonance de votre voix. La mesure la plus fiable passe par un mémo vocal. Le micro en direct sert à comparer vos essais entre eux.</p>
 
 <div class="bar">
   <button id="go" class="main">Démarrer le micro</button>
   <span id="status">Micro arrêté</span>
 </div>
+
+<section class="card filebox">
+  <b>Mesure fiable : analyser un mémo vocal</b>
+  <p class="calib">Enregistrez votre phrase avec le Dictaphone, enregistrez-la dans Fichiers, puis choisissez-la ici. Aucun étalonnage nécessaire.</p>
+  <label class="pick">Choisir un mémo vocal<input type="file" id="file" accept="audio/*,.m4a,.wav,.mp3"></label>
+  <span id="fstatus" class="calib"></span>
+</section>
 
 <section class="card">
   <div class="score"><span id="score">–</span><span id="verdict">Dites votre phrase</span></div>
@@ -78,7 +88,7 @@ li{margin-bottom:8px}
 <h2>Comment lire la note</h2>
 <ol>
   <li><b>70 et plus</b> : voix généralement perçue comme féminine. <b>50 à 70</b> : zone ambiguë, c'est là qu'on peut vous dire « monsieur » au téléphone. <b>Moins de 50</b> : plutôt perçue comme masculine.</li>
-  <li><b>Étalonnage</b> : sur chaque appareil, votre toute première phrase sert d'étalon. Dites-la avec votre voix habituelle, celle du 6 décembre. Ne recommencez l'étalonnage que si vous changez d'appareil, sinon vous effacez vos progrès.</li>
+  <li><b>Micro en direct</b> : il doit être étalonné sur chaque appareil, et le résultat reste approximatif. Sur chaque appareil, votre toute première phrase sert d'étalon. Dites-la comme dans votre mémo vocal du 6 décembre, en faisant votre voix la plus féminine possible. Ne recommencez l'étalonnage que si vous changez d'appareil, sinon vous effacez vos progrès.</li>
   <li>Répétez toujours la <b>même phrase</b>, par exemple « Bonjour, je vous écoute, que puis-je faire pour vous ? », à la même distance du micro.</li>
   <li>Essayez une seule chose à la fois (sourire, langue en avant, « petite voix ») et gardez ce qui fait monter la résonance.</li>
 </ol>
@@ -104,7 +114,7 @@ const verdict=s=>s>=70?'Perçue féminine':s>=50?'Zone ambiguë':'Plutôt perçu
 function showCalib(){
   $('calib').innerHTML='';
   const t=document.createElement('span');
-  t.textContent=calF2?'Appareil étalonné.':'Pas encore étalonné : votre première phrase servira d\'étalon.';
+  t.textContent=calF2?'Micro en direct étalonné (approximatif).':'Micro en direct : votre première phrase servira d\'étalon (approximatif). Pour une note fiable, utilisez un mémo vocal.';
   $('calib').appendChild(t);
   if(calF2){const b=document.createElement('button');b.textContent='Refaire l\'étalonnage';
     b.onclick=()=>{calF2=null;try{localStorage.removeItem(LS);}catch(e){}tries=[];$('tries').innerHTML='<p class="empty">Étalonnage effacé : dites votre phrase habituelle.</p>';showCalib();};
@@ -178,10 +188,32 @@ function show(fr,final){
   $('n0').style.left=p+'%';$('n2').style.left=r+'%';$('n0').style.opacity=$('n2').style.opacity=final?1:.5;
   return {f0,f2};
 }
+async function analyseFile(f){
+  $('fstatus').textContent='Analyse en cours…';
+  try{
+    const ab=await f.arrayBuffer();
+    const tmp=new (window.AudioContext||window.webkitAudioContext)();
+    const dec=await tmp.decodeAudioData(ab);tmp.close&&tmp.close();
+    const n=Math.ceil(dec.duration*FS);
+    const oc=new OfflineAudioContext(1,n,FS);const src=oc.createBufferSource();src.buffer=dec;
+    let node=src;for(let i=0;i<2;i++){const lp=oc.createBiquadFilter();lp.type='lowpass';lp.frequency.value=4800;node.connect(lp);node=lp;}
+    node.connect(oc.destination);src.start();
+    const x=(await oc.startRendering()).getChannelData(0);
+    noise=0.002;const R=[];
+    for(let i=0;i+512<x.length;i+=110){const r=analyse(x.slice(i,i+512));if(r)R.push(r);}
+    if(R.length<40){$('fstatus').textContent='Pas assez de voix dans ce fichier.';return;}
+    const saved=calF2;calF2=null;           // fichier : pas d'étalonnage
+    const t=show(R,true);calF2=saved;
+    t.f2=saved?t.f2*saved/BASE_F2:t.f2;     // stocké à l'échelle du micro pour la liste
+    t.file=true;tries.unshift(t);tries=tries.slice(0,10);renderTries();
+    $('fstatus').textContent='Analysé : '+(dec.duration).toFixed(0)+' s de son.';
+  }catch(e){$('fstatus').textContent='Ce fichier n\'a pas pu être lu. Essayez un mémo .m4a du Dictaphone.';}
+}
+$('file').onchange=e=>{const f=e.target.files&&e.target.files[0];if(f)analyseFile(f);e.target.value='';};
 function renderTries(){
   if(!tries.length)return;
   $('tries').innerHTML=tries.map((t,i)=>{const s=total(t.f0,t.f2);
-    return '<div class="try"><span>Essai '+(tries.length-i)+'</span><div class="t"><div class="f" style="width:'+s.toFixed(1)+'%"></div></div><span class="v"><b>'+Math.round(s)+'</b> <small>H '+Math.round(pitchScore(t.f0))+' · R '+Math.round(resScore(t.f2))+'</small></span></div>';}).join('');
+    return '<div class="try"><span>'+(t.file?'Mémo':'Essai')+' '+(tries.length-i)+'</span><div class="t"><div class="f" style="width:'+s.toFixed(1)+'%"></div></div><span class="v"><b>'+Math.round(s)+'</b> <small>H '+Math.round(pitchScore(t.f0))+' · R '+Math.round(resScore(t.f2))+'</small></span></div>';}).join('');
 }
 function loop(){
   if(!running)return;
