@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Miroir de résonance</title>
+<style>
+/* VOICE everyday, calm, encouraging
+   IDEA a mirror for the voice timbre: each spoken phrase gets a score, dark to bright
+   PICTURE the gauge + the list of attempts as bars against the reference
+   COLOUR white / deep ink, lavender "sombre", rose "claire", coral needle, violet reference
+   TYPE system sans
+   LAYOUT title, buttons, gauge, attempts, how-to */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf9,#16131a);--ink:light-dark(#1d1822,#f2eef5);--mute:light-dark(#6c6472,#a89fae);--line:light-dark(#e4dfe8,#332c3a);--dark:light-dark(#d9d3e6,#3a3150);--mid:light-dark(#efe4ee,#4a3a4e);--bright:light-dark(#fbd9df,#6b3343);--needle:#e2445c;--ref:light-dark(#4b3d8f,#b8a8ff)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:900px;margin:0 auto;padding:28px max(5vw,16px) 48px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px}
+p{margin:0 0 12px}
+.lead{color:var(--mute);max-width:62ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 22px}
+button{font:inherit;font-weight:600;padding:11px 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:44px}
+button.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+#status{color:var(--mute);font-size:15px}
+.gauge{border:1px solid var(--line);border-radius:16px;padding:20px}
+.score{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+#score{font-size:clamp(56px,11vw,88px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+#verdict{font-size:20px;font-weight:600}
+.track{position:relative;height:34px;border-radius:9px;margin:18px 0 6px;background:linear-gradient(90deg,var(--dark) 0 35%,var(--mid) 35% 65%,var(--bright) 65% 100%)}
+.needle{position:absolute;top:-6px;bottom:-6px;width:4px;margin-left:-2px;background:var(--needle);border-radius:2px;transition:left .25s}
+.refm{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed var(--ref)}
+.labels{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.legend{font-size:13px;color:var(--ref);margin-top:6px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-top:18px}
+.num{border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.num b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.num small{color:var(--mute);font-size:13px}
+h2{font-size:22px;margin:34px 0 10px}
+.tries{display:grid;gap:8px}
+.try{display:grid;grid-template-columns:5.5em minmax(0,1fr) 9.5em;gap:12px;align-items:center;font-size:15px}
+.try .t{position:relative;height:22px;border-radius:6px;background:var(--line)}
+.try .f{position:absolute;inset:0 auto 0 0;border-radius:6px;background:var(--needle)}
+.try .r{position:absolute;top:-4px;bottom:-4px;border-left:2px dashed var(--ref)}
+.try .v{font-variant-numeric:tabular-nums;white-space:nowrap}
+.try .v small{color:var(--mute)}
+.empty{color:var(--mute)}
+ol{padding-left:22px;margin:0}
+li{margin-bottom:8px}
+.note{font-size:14px;color:var(--mute);margin-top:18px}
+</style>
+</head>
+<body>
+<main>
+<h1>Miroir de résonance</h1>
+<p class="lead">Dites une phrase, faites une petite pause : vous obtenez aussitôt une note de résonance, de « sombre » à « claire ». La hauteur de la voix n'entre pas en compte.</p>
+
+<div class="bar">
+  <button id="go" class="main">Démarrer le micro</button>
+  <button id="setref" disabled>Prendre le dernier essai comme repère</button>
+  <span id="status">Micro arrêté</span>
+</div>
+
+<section class="gauge">
+  <div class="score"><span id="score">–</span><span id="verdict">Dites votre phrase</span></div>
+  <div class="track"><div class="refm" id="refm"></div><div class="needle" id="needle" style="left:0;opacity:0"></div></div>
+  <div class="labels"><span>Sombre</span><span>Neutre</span><span>Claire, féminine</span></div>
+  <div class="legend" id="legend">Pointillés : votre repère</div>
+  <div class="nums">
+    <div class="num"><small>Résonance F2</small><b id="f2">–</b><small>la plus parlante · cible ≈ 1 900 Hz</small></div>
+    <div class="num"><small>Résonance F3</small><b id="f3">–</b><small>pour information, moins fiable</small></div>
+    <div class="num"><small>Hauteur</small><b id="f0">–</b><small>déjà bonne au-dessus de 180 Hz</small></div>
+  </div>
+</section>
+
+<h2>Vos essais</h2>
+<div class="tries" id="tries"><p class="empty">Vos phrases apparaîtront ici, la plus récente en haut.</p></div>
+
+<h2>Comment s'en servir</h2>
+<ol>
+  <li>Répétez toujours la <b>même phrase</b>, par exemple « Bonjour, je vous écoute, que puis-je faire pour vous ? ». La résonance dépend des voyelles : seule la même phrase permet de comparer.</li>
+  <li>Dites-la une première fois normalement, puis cliquez sur « Prendre le dernier essai comme repère ».</li>
+  <li>Essayez ensuite <b>une seule chose à la fois</b> : un léger sourire, la langue plus en avant, la « petite voix »… Gardez ce qui fait passer la barre au-delà des pointillés, laissez tomber le reste.</li>
+  <li>Faites une pause d'une seconde entre deux phrases : c'est ce qui déclenche la note.</li>
+</ol>
+<p class="note">Les chiffres sont indicatifs : une différence de 5 points ou moins entre deux essais n'est pas significative. Pièce calme, micro à 20 ou 30 cm, toujours à la même distance.</p>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const LS='miroir-resonance-ref',FS=11000;
+let ctx=null,an=null,stream=null,running=false,decim=1,buf=null;
+let utt=[],lastVoiced=0,tries=[],noise=0.002,refScore=null;
+const fs=FS;
+
+function scoreOf(f2){const s=100*(f2-1500)/500;return Math.max(0,Math.min(100,s));} // note basée sur F2, la mesure la plus fiable
+try{const v=JSON.parse(localStorage.getItem(LS));if(v&&typeof v.s==='number')refScore=v.s;}catch(e){}
+if(refScore===null)refScore=scoreOf(1717); // repère mesuré sur l'enregistrement du 6 décembre
+function showRef(){$('refm').style.left=refScore+'%';$('legend').textContent='Pointillés : votre repère ('+Math.round(refScore)+')';}
+showRef();
+
+async function start(){
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});}
+  catch(e){$('status').textContent='Micro refusé : autorisez-le dans le navigateur puis réessayez.';return;}
+  ctx=new AudioContext();decim=ctx.sampleRate/FS;
+  let node=ctx.createMediaStreamSource(stream);
+  for(let i=0;i<2;i++){const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=4800;node.connect(lp);node=lp;}
+  an=ctx.createAnalyser();an.fftSize=Math.pow(2,Math.ceil(Math.log2(512*decim+4)));
+  node.connect(an);buf=new Float32Array(an.fftSize);
+  running=true;$('go').textContent='Arrêter le micro';$('status').textContent='À l\'écoute : dites votre phrase';
+  loop();
+}
+function stop(){running=false;try{stream.getTracks().forEach(t=>t.stop());ctx.close();}catch(e){}
+  $('go').textContent='Démarrer le micro';$('status').textContent='Micro arrêté';}
+$('go').onclick=()=>running?stop():start();
+$('setref').onclick=()=>{if(!tries.length)return;refScore=tries[0].s;showRef();
+  try{localStorage.setItem(LS,JSON.stringify({s:refScore}));}catch(e){}renderTries();};
+
+// ---------- analyse (LPC, réglages proches de Praat) ----------
+function lpc(x,p){
+  const r=new Float64Array(p+1);
+  for(let k=0;k<=p;k++){let s=0;for(let n=k;n<x.length;n++)s+=x[n]*x[n-k];r[k]=s;}
+  r[0]*=1.0001;let a=new Float64Array(p+1);a[0]=1;let e=r[0];
+  for(let i=1;i<=p;i++){let acc=r[i];for(let j=1;j<i;j++)acc+=a[j]*r[i-j];const k=-acc/e;const na=a.slice();
+    for(let j=1;j<i;j++)na[j]=a[j]+k*a[i-j];na[i]=k;a=na;e*=(1-k*k);if(e<=0)break;}
+  return a;
+}
+function roots(c){
+  const p=c.length-1;const re=new Float64Array(p),im=new Float64Array(p);
+  let zr=1,zi=0;for(let k=0;k<p;k++){const nr=zr*0.4-zi*0.9,ni=zr*0.9+zi*0.4;zr=nr;zi=ni;re[k]=zr;im[k]=zi;}
+  for(let it=0;it<80;it++){let delta=0;
+    for(let k=0;k<p;k++){
+      let pr=1,pi=0;for(let j=1;j<=p;j++){const t=pr*re[k]-pi*im[k];pi=pr*im[k]+pi*re[k];pr=t+c[j];}
+      let dr=1,di=0;for(let j=0;j<p;j++){if(j===k)continue;const ar=re[k]-re[j],ai=im[k]-im[j];const t=dr*ar-di*ai;di=dr*ai+di*ar;dr=t;}
+      const den=dr*dr+di*di||1e-12;const qr=(pr*dr+pi*di)/den,qi=(pi*dr-pr*di)/den;
+      re[k]-=qr;im[k]-=qi;delta+=Math.abs(qr)+Math.abs(qi);}
+    if(delta<1e-10)break;}
+  return [re,im];
+}
+function analyse(x){
+  const n=x.length;let rms=0;for(let i=0;i<n;i++)rms+=x[i]*x[i];rms=Math.sqrt(rms/n);
+  noise=rms<noise?rms:noise*1.002;
+  if(rms<Math.max(0.004,noise*3))return null;
+  const lo=Math.floor(fs/420),hi=Math.ceil(fs/70);let best=0,bl=0;const ac=[];
+  for(let l=lo;l<=hi&&l<n-64;l++){let s=0,e1=0,e2=0;for(let i=0;i+l<n;i++){s+=x[i]*x[i+l];e1+=x[i]*x[i];e2+=x[i+l]*x[i+l];}
+    const v=s/Math.sqrt(e1*e2+1e-12);ac[l]=v;if(v>best){best=v;bl=l;}}
+  if(best<0.55)return null;
+  for(let l=lo+1;l<bl;l++){if(ac[l]>best*0.9&&ac[l]>=ac[l-1]&&ac[l]>=(ac[l+1]||0)){bl=l;break;}}
+  const f0=fs/bl;
+  const y=new Float64Array(n);for(let i=n-1;i>0;i--)y[i]=x[i]-0.972*x[i-1];y[0]=x[0];
+  for(let i=0;i<n;i++)y[i]*=0.54-0.46*Math.cos(2*Math.PI*i/(n-1));
+  const a=lpc(y,10);const [re,im]=roots(Array.from(a));
+  const fm=[];for(let k=0;k<re.length;k++){if(im[k]<=0)continue;const f=Math.atan2(im[k],re[k])*fs/(2*Math.PI);if(f>50&&f<fs/2-50)fm.push(f);}
+  fm.sort((u,v)=>u-v);if(fm.length<3)return null;
+  return {f0,f2:fm[1],f3:fm[2]};
+}
+const med=a=>{const s=a.slice().sort((u,v)=>u-v);return s.length?s[s.length>>1]:NaN;};
+
+function show(fr,final){
+  const f2=med(fr.map(f=>f.f2)),f3=med(fr.map(f=>f.f3)),f0=med(fr.map(f=>f.f0)),s=scoreOf(f2);
+  $('score').textContent=Math.round(s);
+  $('verdict').textContent=(s<35?'Plutôt sombre':s<65?'Neutre':'Claire, féminine')+(final?'':' (en cours…)');
+  $('needle').style.left=s+'%';$('needle').style.opacity=final?1:.5;
+  $('f2').textContent=Math.round(f2)+' Hz';$('f3').textContent=Math.round(f3)+' Hz';$('f0').textContent=Math.round(f0)+' Hz';
+  return {s,f2,f3};
+}
+function renderTries(){
+  if(!tries.length)return;
+  $('tries').innerHTML=tries.map((t,i)=>{const d=Math.round(t.s-refScore);
+    return '<div class="try"><span>Essai '+(tries.length-i)+'</span><div class="t"><div class="f" style="width:'+t.s.toFixed(1)+'%"></div><div class="r" style="left:'+refScore.toFixed(1)+'%"></div></div><span class="v"><b>'+Math.round(t.s)+'</b> <small>'+(d>0?'+':'')+d+' vs repère</small></span></div>';}).join('');
+}
+
+function loop(){
+  if(!running)return;
+  an.getFloatTimeDomainData(buf);
+  const x=new Float32Array(512),off=buf.length-1-511*decim;
+  for(let i=0;i<512;i++){const q=off+i*decim,k=Math.floor(q),fr=q-k;x[i]=buf[k]*(1-fr)+buf[Math.min(k+1,buf.length-1)]*fr;}
+  const now=performance.now(),r=analyse(x);
+  if(r){utt.push(r);lastVoiced=now;if(utt.length>=10&&utt.length%6===0)show(utt,false);}
+  else if(utt.length&&now-lastVoiced>900){
+    if(utt.length>=40){const t=show(utt,true);tries.unshift(t);tries=tries.slice(0,10);renderTries();$('setref').disabled=false;
+      $('status').textContent='Essai noté. Dites la phrase à nouveau quand vous voulez.';}
+    else $('status').textContent='Phrase trop courte, recommencez.';
+    utt=[];
+  }
+  requestAnimationFrame(loop);
+}
+}
+</script>
+</body>
+</html>
