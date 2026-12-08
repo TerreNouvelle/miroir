@@ -5,106 +5,96 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Miroir de voix</title>
 <style>
-/* VOICE everyday, calm, glanceable during a conversation
-   IDEA a traffic light for the voice: the whole panel turns rose / mauve / lavender
-   PICTURE one big panel with the verdict, score and a 2-minute trend line
-   COLOUR rose = féminine, mauve = ambiguë, lavender = masculine; coral line
-   TYPE system sans, very large verdict
-   LAYOUT title, buttons, big panel, details, memo, how-to */
-:root{color-scheme:light dark;--bg:light-dark(#fbfaf9,#16131a);--ink:light-dark(#1d1822,#f2eef5);--mute:light-dark(#6c6472,#a89fae);--line:light-dark(#e4dfe8,#332c3a);--fem:light-dark(#fbd3db,#6b2f40);--amb:light-dark(#efe1ef,#4a3a4e);--masc:light-dark(#d6d0e8,#342c4c);--needle:#e2445c}
+/* VOICE everyday, glanceable while talking
+   IDEA a dashboard you read in one glance: two coloured tiles and two coloured curves
+   PICTURE top screen = start button, pitch + resonance tiles (green/orange/red), two 2-minute curves
+   COLOUR neutral ground; green féminine, orange ambiguë, red masculine
+   TYPE system sans
+   LAYOUT everything useful in the first iPhone screen; settings and memo below */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf9,#16131a);--ink:light-dark(#1d1822,#f2eef5);--mute:light-dark(#6c6472,#a89fae);--line:light-dark(#e4dfe8,#332c3a);--card:light-dark(#f2eff4,#221d27)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-main{max-width:900px;margin:0 auto;padding:24px max(5vw,16px) 48px}
-h1{font-size:clamp(30px,5vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px}
-h2{font-size:22px;margin:30px 0 10px}
-p{margin:0 0 12px}
-.mute{color:var(--mute)}
-.small{font-size:14px}
-.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0}
-button,.pick{font:inherit;font-weight:600;padding:11px 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:44px;display:inline-flex;align-items:center}
-button.main,.pick{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-button:disabled{opacity:.45;cursor:default}
-.pick input{display:none}
-#panel{border-radius:20px;padding:22px;background:var(--line);transition:background .6s}
-#panel.fem{background:var(--fem)}#panel.amb{background:var(--amb)}#panel.masc{background:var(--masc)}
-#verdict{font-size:clamp(30px,8vw,46px);font-weight:700;line-height:1.1}
-.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-top:6px}
-#score{font-size:clamp(56px,14vw,96px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
-.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
-.fact{background:color-mix(in srgb,var(--bg) 65%,transparent);border-radius:12px;padding:10px 14px}
-.fact b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
-.fact small{color:var(--mute)}
-.fig{position:relative;height:110px;margin-top:4px}
-.ch{margin:14px 0 0;font-weight:600;font-size:15px}
-.ch small{font-weight:400;color:var(--mute)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:12px max(4vw,14px) 48px}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:20px;margin:0;flex:1}
+button,.pick{font:inherit;font-weight:600;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:44px;display:inline-flex;align-items:center}
+#go,.pick{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#go{font-size:18px;padding:10px 22px}
+#status{color:var(--mute);font-size:14px;margin:6px 0 8px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{border-radius:14px;padding:10px 14px;background:var(--card);border:3px solid var(--line);transition:background .4s,border-color .4s}
+.tile small{display:block;font-size:14px;color:var(--mute)}
+.tile b{display:block;font-size:clamp(28px,8vw,40px);line-height:1.1;font-variant-numeric:tabular-nums}
+.tile i{font-style:normal;font-weight:700;font-size:15px}
+.tile.g{border-color:#1f9d55;background:color-mix(in srgb,#1f9d55 16%,var(--card))}.tile.g i{color:#1f9d55}
+.tile.o{border-color:#e08a00;background:color-mix(in srgb,#e08a00 16%,var(--card))}.tile.o i{color:#e08a00}
+.tile.r{border-color:#d64045;background:color-mix(in srgb,#d64045 16%,var(--card))}.tile.r i{color:#d64045}
+.ch{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin:10px 0 0}
+.fig{position:relative;height:clamp(90px,15vh,140px);background:var(--card);border-radius:10px}
 .fig canvas{position:absolute;inset:0;width:100%;height:100%}
-.card{border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:18px}
-.score2{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-top:14px}
-#mscore{font-size:clamp(48px,10vw,72px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
-#mverdict{font-size:19px;font-weight:600}
+#note{font-size:15px;font-weight:600;margin:10px 0 0}
+h2{font-size:20px;margin:34px 0 10px}
+.card{border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+.small{font-size:14px}.mute{color:var(--mute)}
+.krow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.krow input{font:inherit;width:6em;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.score2{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-top:12px}
+#mscore{font-size:clamp(44px,10vw,64px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+#mverdict{font-size:18px;font-weight:600}
 .paste{margin-top:12px;border:2px dashed var(--line);border-radius:12px;padding:12px;color:var(--mute);font-size:15px;outline:none}
-.paste.over{border-color:var(--needle);color:var(--ink)}
+.paste.over{border-color:#d64045;color:var(--ink)}
 ol{padding-left:22px;margin:0}
 li{margin-bottom:8px}
 </style>
 </head>
 <body>
 <main>
-<h1>Miroir de voix</h1>
-<p class="mute">Laissez tourner pendant que vous parlez. Sans étalonnage, le panneau suit la hauteur de votre voix et la courbe de résonance son évolution. Une fois le micro étalonné avec le son de référence intégré, il affiche la note complète en direct.</p>
-
-<div class="bar">
-  <button id="go" class="main">Démarrer</button>
+<div class="top"><h1>Miroir de voix</h1><button id="go">Démarrer</button></div>
+<p id="status">Micro arrêté.</p>
+<div class="tiles">
+  <div class="tile" id="tp0"><small>Hauteur</small><b>–</b><i>&nbsp;</i></div>
+  <div class="tile" id="tr0"><small>Résonance</small><b>–</b><i>&nbsp;</i></div>
 </div>
-<p class="small mute" id="status">Micro arrêté.</p>
+<p class="ch"><span>Hauteur, 2 dernières minutes</span><span>vert ≥ 180 Hz</span></p>
+<div class="fig"><canvas id="cp"></canvas></div>
+<p class="ch"><span>Résonance, 2 dernières minutes</span><span>vert ≥ 1 700 Hz</span></p>
+<div class="fig"><canvas id="cr"></canvas></div>
+<p id="note">&nbsp;</p>
 
-<section id="panel">
-  <div id="verdict">En attente</div>
-  <div class="row"><span id="score">–</span><span class="small mute" id="win">hauteur moyenne sur les 20 dernières secondes</span></div>
-  <p class="ch">Hauteur <small>(Hz, sur 5 s · féminine au-dessus de 180 Hz, ambiguë entre 160 et 180)</small></p>
-  <div class="fig"><canvas id="tp"></canvas></div>
-  <p class="ch">Résonance <small>(évolution, sur 5 s · plus haut = timbre plus clair)</small></p>
-  <div class="fig"><canvas id="tr"></canvas></div>
-  <p class="small mute" style="margin:6px 0 0">Sans étalonnage, la courbe de résonance se lit seulement par rapport à elle-même (monte-t-elle quand vous souriez ?). Étalonnée, elle est en Hz, avec 1 450 Hz (voix d'homme moyenne) et 1 750 Hz (voix de femme typique) en pointillés.</p>
-  <p class="small mute" style="margin:6px 0 0">Les courbes montrent les 2 dernières minutes, la plus récente à droite.</p>
-</section>
+<h2>Comment s'en servir</h2>
+<ol class="small">
+  <li>Touchez <b>Démarrer</b> et parlez. Les cases et les courbes se colorent : <b style="color:#1f9d55">vert</b> féminine, <b style="color:#e08a00">orange</b> ambiguë, <b style="color:#d64045">rouge</b> masculine. Elles suivent les 5 dernières secondes.</li>
+  <li>Dès qu'une case passe à l'orange ou au rouge, corrigez : hauteur, remontez un peu ; résonance, sourire, langue en avant, son vers les dents.</li>
+  <li>L'écran reste allumé. En conversation, posez le téléphone près de vous : l'outil garde surtout la voix la plus proche.</li>
+  <li>Au téléphone : l'iPhone ne peut pas faire tourner l'outil pendant un appel. Ouvrez-le sur un ordinateur, dans une fenêtre normale (pas en navigation privée), et téléphonez avec l'iPhone à l'oreille.</li>
+</ol>
 
-<h2>Étalonner ce micro (une fois par appareil)</h2>
+<h2>Correction du micro (facultatif)</h2>
 <section class="card">
   <p class="small" id="calstate"></p>
-  <p class="small">Il faut deux appareils qui ont tous les deux cette page ouverte : l'un joue un son de référence intégré, l'autre l'écoute.</p>
+  <p class="small mute">Chaque micro déforme un peu la résonance. Par défaut, l'outil applique la correction mesurée sur iPhone. Sur un autre appareil, tapez sa correction si vous la connaissez (iMac : 1,14), ou mesurez-la avec le son de référence.</p>
+  <div class="krow"><input id="kin" inputmode="decimal" aria-label="Correction du micro"><button id="kset">Enregistrer</button><button id="calreset" hidden>Revenir à 1,27</button></div>
+  <p class="small" style="margin-top:14px"><b>Mesurer la correction</b> (deux appareils avec cette page ouverte) :</p>
   <ol class="small">
-    <li>Sur l'<b>autre</b> appareil (ordinateur ou téléphone), touchez « Jouer le son de référence ». Volume moyen, haut-parleur à 20–30 cm de ce micro, pièce calme.
+    <li>Sur l'<b>autre</b> appareil, touchez « Jouer le son de référence ». Volume moyen, haut-parleur à 20–30 cm de ce micro, pièce calme.
       <br><button id="refplay" style="margin-top:8px">Jouer le son de référence</button></li>
-    <li>Sur <b>cet</b> appareil, touchez aussitôt « Écouter le son de référence ». L'outil écoute 23 secondes, compare avec les valeurs connues du son et enregistre la correction.
+    <li>Sur <b>cet</b> appareil, touchez aussitôt « Écouter le son de référence ». L'outil écoute 23 secondes et enregistre la correction.
       <br><button id="calgo" style="margin-top:8px">Écouter le son de référence</button></li>
   </ol>
   <p class="small mute" id="calmsg"></p>
-  <button id="calreset" hidden>Effacer l'étalonnage</button>
 </section>
 
 <h2>Note de féminité (mémo vocal)</h2>
 <section class="card">
-  <p class="small mute">Pour vérifier après coup : un mémo du Dictaphone (1 à 2 minutes de conversation, ou votre journée racontée) est mesuré sans le traitement du son de Safari.</p>
-  <label class="pick">Choisir un mémo vocal<input type="file" id="file" accept="audio/*,.m4a,.wav,.mp3"></label>
+  <p class="small mute">Pour une mesure de contrôle : un mémo du Dictaphone (1 à 2 minutes de parole) est mesuré sans le traitement du son du navigateur, donc sans correction.</p>
+  <label class="pick">Choisir un mémo vocal<input type="file" id="file" accept="audio/*,.m4a,.wav,.mp3" hidden></label>
   <div id="paste" class="paste" contenteditable="true" role="textbox" aria-label="Zone pour coller ou glisser un mémo">Sur ordinateur : glissez ou collez un mémo ici.</div>
   <p class="small mute" id="fstatus"></p>
   <div class="score2"><span id="mscore">–</span><span id="mverdict"></span></div>
   <p class="small mute" id="mdetail"></p>
+  <p class="small mute">70 et plus : voix généralement perçue comme féminine ; 50 à 70 : zone ambiguë ; moins de 50 : plutôt perçue masculine. Hauteur 40 %, résonance 60 %. Repères indicatifs, pas un test validé.</p>
 </section>
-
-<h2>Mode d'emploi</h2>
-<ol>
-  <li><b>Une fois par appareil, étalonnez le micro</b> avec le son de référence intégré (voir plus haut). Aucune voix n'intervient : seul le micro est mesuré, et l'étalonnage vaut pour toute personne qui utilise cet appareil.</li>
-  <li><b>Laissez tourner</b> : touchez « Démarrer » et parlez normalement. L'écran reste allumé. Un coup d'œil suffit : rose, féminine ; mauve, ambiguë ; lavande, masculine.</li>
-  <li><b>Résonance</b> : surveillez la forme de sa courbe. Si elle décroche quand vous vous relâchez, corrigez (sourire, langue en avant).</li>
-  <li><b>La note complète</b> (hauteur + résonance) : une fois par jour, un mémo du Dictaphone analysé plus bas.</li>
-  <li><b>En conversation</b> : posez l'iPhone près de vous. L'outil ne garde que les sons les plus forts, donc surtout votre voix. Si l'autre personne est aussi près du micro, la mesure se mélange.</li>
-  <li><b>Au téléphone</b> : l'iPhone ne peut pas faire tourner l'outil pendant un appel. Ouvrez-le sur un ordinateur (l'iMac, ou le PC du bureau dans Chrome ou Edge) et téléphonez avec l'iPhone à l'oreille : l'ordinateur n'entendra que vous.</li>
-</ol>
-<p class="small mute" style="margin-top:14px">70 et plus : voix généralement perçue comme féminine ; 50 à 70 : zone ambiguë ; moins de 50 : plutôt perçue masculine. La hauteur compte pour 40 % de la note, la résonance pour 60 %. Repères indicatifs, pas un test validé. L'étalonnage concerne le micro, pas la voix : une fois fait, l'outil vaut pour n'importe qui.</p>
 </main>
-
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -116,7 +106,7 @@ const clamp=x=>Math.max(0,Math.min(100,x));
 // Seuils v2 (7 déc.) : 0 ≈ moyenne des voix d'hommes, 100 ≈ voix de femme typique
 const ps=f0=>clamp((f0-140)/40*100),rs=f2=>clamp((f2-1450)/300*100);
 // (ps et rs définis plus haut)
-function info(){$('status').textContent=running?'À l\'écoute.':'Micro arrêté.';}
+function info(){$('status').textContent=running?'À l\'écoute… parlez.':'Micro arrêté.';}
 info();
 
 async function lockScreen(){try{if('wakeLock' in navigator)wake=await navigator.wakeLock.request('screen');}catch(e){}}
@@ -183,22 +173,20 @@ const med=a=>{const s=a.slice().sort((u,v)=>u-v);return s.length?s[s.length>>1]:
 
 function rmsOf(x){let s=0;for(let i=0;i<x.length;i++)s+=x[i]*x[i];return Math.sqrt(s/x.length);}
 function pct(a,p){const s=a.slice().sort((u,v)=>u-v);return s[Math.floor((s.length-1)*p)];}
-const pVerdict=f0=>f0>=180?['Hauteur féminine','fem']:f0>=160?['Hauteur ambiguë','amb']:['Hauteur masculine','masc'];
-const sVerdict=x=>x>=70?['Voix féminine','fem']:x>=50?['Voix ambiguë','amb']:['Voix masculine','masc'];
+const C={g:'#1f9d55',o:'#e08a00',r:'#d64045'};
+const pCol=f0=>f0>=180?'g':f0>=160?'o':'r',rCol=f2=>f2>=1700?'g':f2>=1550?'o':'r';
+const LBL={g:'féminine',o:'ambiguë',r:'masculine'};
+function tile(id,val,col,txt){const t=$(id);t.className='tile '+col;t.querySelector('b').textContent=val;t.querySelector('i').textContent=txt;}
 function update(now){
   frames=frames.filter(f=>now-f.t<20000);
-  if(frames.length<60)return;
+  if(frames.length<40)return;
   const loud=pct(frames.map(f=>f.e),0.9),keep=frames.filter(f=>f.e>=loud*0.25); // garder surtout la voix la plus proche
-  if(keep.length<50)return;
-  const f0=med(keep.map(f=>f.f0));
-  if(factor){const f2=factor*med(keep.map(f=>f.f2)),sc=0.4*ps(f0)+0.6*rs(f2),[v,c]=sVerdict(sc);
-    $('verdict').textContent=v;$('score').textContent=Math.round(sc);$('panel').className=c;
-    $('win').textContent='note sur les 20 dernières secondes · hauteur '+Math.round(f0)+' Hz · résonance '+Math.round(f2)+' Hz';}
-  else{const [v,c]=pVerdict(f0);$('verdict').textContent=v;$('score').textContent=Math.round(f0)+' Hz';$('panel').className=c;
-    $('win').textContent='hauteur moyenne sur les 20 dernières secondes';}
-  if(now-lastHist>1000){const k5=keep.filter(f=>now-f.t<5000);
-    hist.push({t:now,p:k5.length>15?med(k5.map(f=>f.f0)):null,r:k5.length>15?med(k5.map(f=>f.f2))*(factor||1):null});
-    lastHist=now;hist=hist.filter(h=>now-h.t<120000);draw();}
+  const k5=keep.filter(f=>now-f.t<5000);
+  if(k5.length>=15){const p=med(k5.map(f=>f.f0)),r=factor*med(k5.map(f=>f.f2));
+    tile('tp0',Math.round(p)+' Hz',pCol(p),LBL[pCol(p)]);tile('tr0',Math.round(r)+' Hz',rCol(r),LBL[rCol(r)]);
+    if(now-lastHist>700){hist.push({t:now,p,r});lastHist=now;hist=hist.filter(h=>now-h.t<120000);draw();}}
+  if(keep.length>=50){const f0=med(keep.map(f=>f.f0)),f2=factor*med(keep.map(f=>f.f2)),sc=0.4*ps(f0)+0.6*rs(f2);
+    $('note').textContent='Note sur 20 s : '+Math.round(sc)+' · '+(sc>=70?'voix féminine':sc>=50?'voix ambiguë':'voix masculine');}
 }
 function loop(){
   if(!running)return;
@@ -212,25 +200,19 @@ function loop(){
   update(now);
   requestAnimationFrame(loop);
 }
-function plot(id,key,lo,hi,lines,fmt){
+function plot(id,key,lo,hi,lines,colOf){
   const cv=$(id),W=cv.clientWidth,H=cv.clientHeight,d=window.devicePixelRatio||1;if(!W)return;
   if(cv.width!==Math.round(W*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
   const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);
-  const now=performance.now(),y=v=>H-6-((Math.max(lo,Math.min(hi,v))-lo)/(hi-lo))*(H-12);
-  g.strokeStyle='rgba(120,110,130,.55)';g.fillStyle='rgba(120,110,130,.9)';g.font='12px -apple-system,sans-serif';g.setLineDash([4,4]);g.lineWidth=1;
-  lines.forEach(v=>{g.beginPath();g.moveTo(0,y(v));g.lineTo(W,y(v));g.stroke();g.fillText(fmt(v),2,y(v)-3);});g.setLineDash([]);
-  g.strokeStyle='#e2445c';g.lineWidth=3;g.lineJoin='round';g.beginPath();let pen=false;
-  hist.forEach(h=>{const v=h[key];if(v==null){pen=false;return;}const px=W-(now-h.t)/120000*W;pen?g.lineTo(px,y(v)):g.moveTo(px,y(v));pen=true;});g.stroke();
-  const last=hist.length&&hist[hist.length-1][key];if(last!=null&&last!==false){g.fillStyle='#e2445c';g.font='bold 13px -apple-system,sans-serif';g.fillText(fmt(last),W-g.measureText(fmt(last)).width-2,14);}
+  const now=performance.now(),y=v=>H-4-((Math.max(lo,Math.min(hi,v))-lo)/(hi-lo))*(H-8);
+  g.strokeStyle='rgba(120,110,130,.55)';g.fillStyle='rgba(120,110,130,.95)';g.font='11px -apple-system,sans-serif';g.setLineDash([4,4]);g.lineWidth=1;
+  lines.forEach(v=>{g.beginPath();g.moveTo(0,y(v));g.lineTo(W,y(v));g.stroke();g.fillText(v+' Hz',2,y(v)-3);});g.setLineDash([]);
+  g.lineWidth=3;g.lineCap='round';
+  for(let i=1;i<hist.length;i++){const a=hist[i-1],b=hist[i];if(b.t-a.t>3000)continue;
+    g.strokeStyle=C[colOf(b[key])];g.beginPath();g.moveTo(W-(now-a.t)/120000*W,y(a[key]));g.lineTo(W-(now-b.t)/120000*W,y(b[key]));g.stroke();}
 }
-function draw(){
-  plot('tp','p',130,300,[160,180],v=>Math.round(v)+' Hz');
-  if(factor){plot('tr','r',1300,2000,[1450,1750],v=>Math.round(v)+' Hz');return;}
-  const rv=hist.map(h=>h.r).filter(v=>v!=null);
-  const lo=rv.length?Math.min(...rv)-80:1000,hi=rv.length?Math.max(...rv)+80:2000;
-  plot('tr','r',lo,hi,[],v=>'');
-}
-if(window.ResizeObserver){const ro=new ResizeObserver(()=>draw());['tp','tr'].forEach(i=>ro.observe($(i)));}
+function draw(){plot('cp','p',140,260,[160,180],pCol);plot('cr','r',1350,2250,[1550,1700],rCol);}
+if(window.ResizeObserver){const ro=new ResizeObserver(()=>draw());['cp','cr'].forEach(i=>ro.observe($(i)));}
 
 // ---------- mémo vocal : note fiable ----------
 // (ps et rs définis plus haut)
@@ -298,23 +280,32 @@ async function refTruth(){ // valeurs vraies, calculées par exactement la même
   noise=keep;const loud=pct(R.map(f=>f.e),0.9),K=R.filter(f=>f.e>=loud*0.25); // même filtre que le direct
   REFM={f0:med(K.map(r=>r.f0)),f2:med(K.map(r=>r.f2))};return REFM;
 }
-let playCtx=null;
-$('refplay').onclick=()=>{
-  try{if(playCtx){playCtx.close();playCtx=null;$('refplay').textContent='Jouer le son de référence';return;}
-    REF=REF||synthRef();playCtx=new (window.AudioContext||window.webkitAudioContext)();
-    const b=playCtx.createBuffer(1,REF.length,REF_SR);b.copyToChannel(REF,0);
-    const s=playCtx.createBufferSource();s.buffer=b;s.loop=true;s.connect(playCtx.destination);s.start();
-    $('refplay').textContent='Arrêter le son';$('calmsg').textContent='Son de référence en cours de lecture (en boucle).';
-  }catch(e){$('calmsg').textContent='Lecture impossible sur cet appareil.';}
+let refAudio=null,refUrl=null;
+function wavUrl(x,sr){ // fichier WAV en mémoire : un élément <audio> joue même quand l'iPhone est en mode silencieux
+  const n=x.length,b=new DataView(new ArrayBuffer(44+n*2)),w=(o,t)=>{for(let i=0;i<t.length;i++)b.setUint8(o+i,t.charCodeAt(i));};
+  w(0,'RIFF');b.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);
+  b.setUint32(24,sr,true);b.setUint32(28,sr*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++)b.setInt16(44+i*2,Math.max(-32767,Math.min(32767,Math.round(x[i]*32767))),true);
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}));
+}
+$('refplay').onclick=async()=>{
+  if(refAudio&&!refAudio.paused){refAudio.pause();$('refplay').textContent='Jouer le son de référence';return;}
+  if(running)stop(); // micro actif : l'iPhone enverrait le son dans l'écouteur, presque inaudible
+  REF=REF||synthRef();refUrl=refUrl||wavUrl(REF,REF_SR);
+  refAudio=refAudio||new Audio(refUrl);refAudio.loop=true;refAudio.volume=1;
+  try{await refAudio.play();$('refplay').textContent='Arrêter le son';$('calmsg').textContent='Son de référence en cours de lecture (en boucle). Si vous n\'entendez rien, montez le volume.';}
+  catch(e){$('calmsg').textContent='Lecture impossible sur cet appareil. Montez le volume et réessayez.';}
 };
-const LSF='miroir-micro-facteur-v2';let factor=null,calStart=0,calFr=[];
-try{const v=JSON.parse(localStorage.getItem(LSF));if(v&&typeof v.k==='number')factor=v.k;}catch(e){}
+const LSF='miroir-micro-facteur-v2',DEF_K=1.27;let factor=DEF_K,custom=false,calStart=0,calFr=[]; // 1,27 = correction mesurée sur l'iPhone
+try{const v=JSON.parse(localStorage.getItem(LSF));if(v&&typeof v.k==='number'){factor=v.k;custom=true;}}catch(e){}
 function showCal(){
-  $('calstate').textContent=factor?'Ce micro est étalonné (correction × '+factor.toFixed(2)+'). La note complète s\'affiche en direct.':'Ce micro n\'est pas encore étalonné : en direct, seule la hauteur est notée.';
-  $('calreset').hidden=!factor;
+  $('calstate').textContent=custom?'Correction de ce micro : × '+factor.toFixed(2)+' (étalonnée).':'Correction par défaut : × '+DEF_K.toFixed(2)+' (valeur mesurée sur iPhone). Étalonnez pour un autre appareil.';
+  $('calreset').hidden=!custom;$('kin').value=factor.toFixed(2);
 }
 $('calgo').onclick=async()=>{await refTruth();if(!running&&!(await start()))return;calFr=[];calStart=performance.now();};
-$('calreset').onclick=()=>{factor=null;try{localStorage.removeItem(LSF);}catch(e){}showCal();};
+function setK(k){factor=k;custom=true;try{localStorage.setItem(LSF,JSON.stringify({k}));}catch(e){}showCal();}
+$('calreset').onclick=()=>{factor=DEF_K;custom=false;try{localStorage.removeItem(LSF);}catch(e){}showCal();};
+$('kset').onclick=()=>{const k=parseFloat(($('kin').value||'').replace(',','.'));if(k>0.7&&k<2){setK(k);$('calmsg').textContent='Correction enregistrée.';}else $('calmsg').textContent='Entrez une valeur entre 0,7 et 2, par exemple 1,14.';};
 function calTick(now,r){
   if(!calStart)return false;
   if(r)calFr.push(r);
@@ -326,8 +317,7 @@ function calTick(now,r){
   const loud=pct(calFr.map(f=>f.e),0.9),k=calFr.filter(f=>f.e>=loud*0.25);
   const mf0=med(k.map(f=>f.f0)),mf2=med(k.map(f=>f.f2));
   if(Math.abs(mf0/REFM.f0-1)>0.12){$('calmsg').textContent='Le son capté ne ressemble pas au son de référence (hauteur '+Math.round(mf0)+' Hz au lieu de '+Math.round(REFM.f0)+'). Pièce plus calme, appareil plus proche, puis recommencez.';return false;}
-  factor=REFM.f2/mf2;try{localStorage.setItem(LSF,JSON.stringify({k:factor}));}catch(e){}
-  showCal();$('calmsg').textContent='Étalonnage réussi : ce micro entend '+Math.round(mf2)+' Hz là où le son de référence vaut '+Math.round(REFM.f2)+' Hz. Vous pouvez arrêter le son.';
+  setK(REFM.f2/mf2);$('calmsg').textContent='Étalonnage réussi : ce micro entend '+Math.round(mf2)+' Hz là où le son de référence vaut '+Math.round(REFM.f2)+' Hz. Vous pouvez arrêter le son.';
   frames=[];hist=[];return false;
 }
 function audioFrom(list){for(const it of list||[]){const f=it.getAsFile?(it.kind==='file'?it.getAsFile():null):it;
