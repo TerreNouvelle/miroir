@@ -53,17 +53,17 @@ li{margin-bottom:8px}
 <p id="status">Micro arrêté.</p>
 <div class="tiles">
   <div class="tile" id="tp0"><small>Hauteur</small><b>–</b><i>&nbsp;</i></div>
-  <div class="tile" id="tr0"><small>Résonance</small><b>–</b><i>&nbsp;</i></div>
+  <div class="tile" id="tr0"><small>Résonance (F4)</small><b>–</b><i>&nbsp;</i></div>
 </div>
 <p class="ch"><span>Hauteur, 2 dernières minutes</span><span>vert ≥ 180 Hz</span></p>
 <div class="fig"><canvas id="cp"></canvas></div>
-<p class="ch"><span>Résonance, 2 dernières minutes</span><span>vert ≥ 1 700 Hz</span></p>
+<p class="ch"><span>Résonance (F4), 2 dernières minutes</span><span>vert ≥ 3 950 Hz</span></p>
 <div class="fig"><canvas id="cr"></canvas></div>
 <p id="note">&nbsp;</p>
 
 <h2>Comment s'en servir</h2>
 <ol class="small">
-  <li>Touchez <b>Démarrer</b> et parlez. Les cases et les courbes se colorent : <b style="color:#1f9d55">vert</b> féminine, <b style="color:#e08a00">orange</b> ambiguë, <b style="color:#d64045">rouge</b> masculine. Elles suivent les 5 dernières secondes.</li>
+  <li>Touchez <b>Démarrer</b> et parlez. Les cases et les courbes se colorent : <b style="color:#1f9d55">vert</b> féminine, <b style="color:#e08a00">orange</b> ambiguë, <b style="color:#d64045">rouge</b> masculine. La hauteur suit les 5 dernières secondes ; la résonance, les 2 dernières secondes, pour réagir presque tout de suite.</li>
   <li>Dès qu'une case passe à l'orange ou au rouge, corrigez : hauteur, remontez un peu ; résonance, sourire, langue en avant, son vers les dents.</li>
   <li>L'écran reste allumé. En conversation, posez le téléphone près de vous : l'outil garde surtout la voix la plus proche.</li>
   <li>Au téléphone : l'iPhone ne peut pas faire tourner l'outil pendant un appel. Ouvrez-le sur un ordinateur, dans une fenêtre normale (pas en navigation privée), et téléphonez avec l'iPhone à l'oreille.</li>
@@ -164,7 +164,8 @@ function analyse(x){
   const fm=[];for(let k=0;k<re.length;k++){if(im[k]<=0)continue;const f=Math.atan2(im[k],re[k])*fs/(2*Math.PI);if(f>50&&f<fs/2-50)fm.push(f);}
   fm.sort((u,v)=>u-v);if(fm.length<3)return null;
   if(fm[0]>1100||fm[1]<700||fm[1]>2900||fm[1]-fm[0]<200)return null; // F1 manquant ou formants incohérents : trame ignorée
-  return {f0,f2:fm[1],f3:fm[2]};
+  const f4=fm.length>=4&&fm[3]>3000&&fm[3]<5300?fm[3]:null;
+  return {f0,f2:fm[1],f3:fm[2],f4};
 }
 const med=a=>{const s=a.slice().sort((u,v)=>u-v);return s.length?s[s.length>>1]:NaN;};
 
@@ -174,15 +175,15 @@ const med=a=>{const s=a.slice().sort((u,v)=>u-v);return s.length?s[s.length>>1]:
 function rmsOf(x){let s=0;for(let i=0;i<x.length;i++)s+=x[i]*x[i];return Math.sqrt(s/x.length);}
 function pct(a,p){const s=a.slice().sort((u,v)=>u-v);return s[Math.floor((s.length-1)*p)];}
 const C={g:'#1f9d55',o:'#e08a00',r:'#d64045'};
-const pCol=f0=>f0>=180?'g':f0>=160?'o':'r',rCol=f2=>f2>=1700?'g':f2>=1550?'o':'r';
+const pCol=f0=>f0>=180?'g':f0>=160?'o':'r',rCol=f4=>f4>=3950?'g':f4>=3650?'o':'r'; // F4 : hommes ≈ 3 500 Hz, femmes ≈ 4 000 Hz et plus
 const LBL={g:'féminine',o:'ambiguë',r:'masculine'};
 function tile(id,val,col,txt){const t=$(id);t.className='tile '+col;t.querySelector('b').textContent=val;t.querySelector('i').textContent=txt;}
 function update(now){
   frames=frames.filter(f=>now-f.t<20000);
   if(frames.length<40)return;
   const loud=pct(frames.map(f=>f.e),0.9),keep=frames.filter(f=>f.e>=loud*0.25); // garder surtout la voix la plus proche
-  const k5=keep.filter(f=>now-f.t<5000);
-  if(k5.length>=15){const p=med(k5.map(f=>f.f0)),r=factor*med(k5.map(f=>f.f2));
+  const k5=keep.filter(f=>now-f.t<5000),kr=keep.filter(f=>f.f4&&now-f.t<2000);
+  if(k5.length>=15&&kr.length>=8){const p=med(k5.map(f=>f.f0)),r=k4*med(kr.map(f=>f.f4));
     tile('tp0',Math.round(p)+' Hz',pCol(p),LBL[pCol(p)]);tile('tr0',Math.round(r)+' Hz',rCol(r),LBL[rCol(r)]);
     if(now-lastHist>700){hist.push({t:now,p,r});lastHist=now;hist=hist.filter(h=>now-h.t<120000);draw();}}
   if(keep.length>=50){const f0=med(keep.map(f=>f.f0)),f2=factor*med(keep.map(f=>f.f2)),sc=0.4*ps(f0)+0.6*rs(f2);
@@ -211,7 +212,7 @@ function plot(id,key,lo,hi,lines,colOf){
   for(let i=1;i<hist.length;i++){const a=hist[i-1],b=hist[i];if(b.t-a.t>3000)continue;
     g.strokeStyle=C[colOf(b[key])];g.beginPath();g.moveTo(W-(now-a.t)/120000*W,y(a[key]));g.lineTo(W-(now-b.t)/120000*W,y(b[key]));g.stroke();}
 }
-function draw(){plot('cp','p',140,260,[160,180],pCol);plot('cr','r',1350,2250,[1550,1700],rCol);}
+function draw(){plot('cp','p',140,300,[160,180],pCol);plot('cr','r',3300,4500,[3650,3950],rCol);}
 if(window.ResizeObserver){const ro=new ResizeObserver(()=>draw());['cp','cr'].forEach(i=>ro.observe($(i)));}
 
 // ---------- mémo vocal : note fiable ----------
@@ -229,7 +230,8 @@ async function measureFile(f,maxSec){
   for(let i=0;i+512<end;i+=110){const r=analyse(x.slice(i,i+512));if(r)R.push(r);}
   noise=keep;
   if(R.length<40)return null;
-  return {f0:med(R.map(r=>r.f0)),f2:med(R.map(r=>r.f2)),dur:Math.min(dec.duration,maxSec||1e9)};
+  const R4=R.filter(r=>r.f4);
+  return {f0:med(R.map(r=>r.f0)),f2:med(R.map(r=>r.f2)),f4:R4.length>30?med(R4.map(r=>r.f4)):null,dur:Math.min(dec.duration,maxSec||1e9)};
 }
 async function analyseFile(f){
   $('fstatus').textContent='Analyse en cours…';
@@ -239,16 +241,16 @@ async function analyseFile(f){
     const s=0.4*ps(m.f0)+0.6*rs(m.f2);
     $('mscore').textContent=Math.round(s);
     $('mverdict').textContent=s>=70?'Perçue féminine':s>=50?'Zone ambiguë':'Plutôt perçue masculine';
-    $('mdetail').textContent='Hauteur '+Math.round(m.f0)+' Hz ('+Math.round(ps(m.f0))+'/100) · Résonance '+Math.round(m.f2)+' Hz ('+Math.round(rs(m.f2))+'/100) · '+m.dur.toFixed(0)+' s analysées';
+    $('mdetail').textContent='Hauteur '+Math.round(m.f0)+' Hz ('+Math.round(ps(m.f0))+'/100) · Résonance '+Math.round(m.f2)+' Hz ('+Math.round(rs(m.f2))+'/100) · F4 '+(m.f4?Math.round(m.f4)+' Hz':'–')+' · '+m.dur.toFixed(0)+' s analysées';
     $('fstatus').textContent='';
   }catch(e){$('fstatus').textContent='Ce fichier n\'a pas pu être lu. Essayez un mémo .m4a du Dictaphone.';}
 }
 // ---------- son de référence intégré : voyelles synthétiques, identiques pour tout le monde ----------
 const REF_SR=22050,REF_DUR=23.1; // 6 cycles complets de 7 voyelles (3,85 s)
 function synthRef(){ // source glottique + résonateurs de formants (type Klatt), valeurs connues
-  const V=[[850,1550,2800],[450,2200,2900],[320,2600,3200],[480,950,2700],[340,850,2600],[600,1750,2750],[400,1900,2650]];
+  const V=[[850,1550,2800,4000],[450,2200,2900,4100],[320,2600,3200,4200],[480,950,2700,3900],[340,850,2600,3800],[600,1750,2750,4050],[400,1900,2650,3950]];
   const n=Math.round(REF_SR*REF_DUR),out=new Float32Array(n),T=1/REF_SR;
-  let ph=0,prev=0,y=[[0,0],[0,0],[0,0]];const BW=[80,110,150];
+  let ph=0,prev=0,y=[[0,0],[0,0],[0,0],[0,0]];const BW=[80,110,150,220];
   for(let i=0;i<n;i++){
     const t=i/REF_SR,seg=Math.floor(t/0.55),pos=t-seg*0.55,on=pos<0.42;
     const f0=205+25*Math.sin(2*Math.PI*t/2.7)+10*Math.sin(2*Math.PI*t/0.9);
@@ -257,7 +259,7 @@ function synthRef(){ // source glottique + résonateurs de formants (type Klatt)
     const src=g-prev;prev=g;                             // dérivée : spectre proche d'une voix réelle
     const env=on?Math.min(1,pos/0.04,(0.42-pos)/0.04):0;
     const F=V[seg%V.length];let x=src*env;
-    for(let k=0;k<3;k++){const C=-Math.exp(-2*Math.PI*BW[k]*T),B=2*Math.exp(-Math.PI*BW[k]*T)*Math.cos(2*Math.PI*F[k]*T),A=1-B-C;
+    for(let k=0;k<4;k++){const C=-Math.exp(-2*Math.PI*BW[k]*T),B=2*Math.exp(-Math.PI*BW[k]*T)*Math.cos(2*Math.PI*F[k]*T),A=1-B-C;
       const v=A*x+B*y[k][0]+C*y[k][1];y[k][1]=y[k][0];y[k][0]=v;x=v;}
     out[i]=x;
   }
@@ -278,7 +280,7 @@ async function refTruth(){ // valeurs vraies, calculées par exactement la même
     for(let i=0;i<512;i++){const q=st+i*d,k=Math.floor(q),fr=q-k;x[i]=y[k]*(1-fr)+y[k+1]*fr;}
     const r=analyse(x);if(r){r.e=rmsOf(x);R.push(r);}}
   noise=keep;const loud=pct(R.map(f=>f.e),0.9),K=R.filter(f=>f.e>=loud*0.25); // même filtre que le direct
-  REFM={f0:med(K.map(r=>r.f0)),f2:med(K.map(r=>r.f2))};return REFM;
+  const K4=K.filter(r=>r.f4);REFM={f0:med(K.map(r=>r.f0)),f2:med(K.map(r=>r.f2)),f4:K4.length>30?med(K4.map(r=>r.f4)):null};return REFM;
 }
 let refAudio=null,refUrl=null;
 function wavUrl(x,sr){ // fichier WAV en mémoire : un élément <audio> joue même quand l'iPhone est en mode silencieux
@@ -296,15 +298,16 @@ $('refplay').onclick=async()=>{
   try{await refAudio.play();$('refplay').textContent='Arrêter le son';$('calmsg').textContent='Son de référence en cours de lecture (en boucle). Si vous n\'entendez rien, montez le volume.';}
   catch(e){$('calmsg').textContent='Lecture impossible sur cet appareil. Montez le volume et réessayez.';}
 };
-const LSF='miroir-micro-facteur-v2',DEF_K=1.27;let factor=DEF_K,custom=false,calStart=0,calFr=[]; // 1,27 = correction mesurée sur l'iPhone
+const LSF='miroir-micro-facteur-v2',LSF4='miroir-micro-f4-v1',DEF_K=1.27;let factor=DEF_K,custom=false,k4=1,k4set=false,calStart=0,calFr=[]; // 1,27 = correction (F2) mesurée sur l'iPhone
 try{const v=JSON.parse(localStorage.getItem(LSF));if(v&&typeof v.k==='number'){factor=v.k;custom=true;}}catch(e){}
+try{const v=JSON.parse(localStorage.getItem(LSF4));if(v&&typeof v.k==='number'){k4=v.k;k4set=true;}}catch(e){}
 function showCal(){
-  $('calstate').textContent=custom?'Correction de ce micro : × '+factor.toFixed(2)+' (étalonnée).':'Correction par défaut : × '+DEF_K.toFixed(2)+' (valeur mesurée sur iPhone). Étalonnez pour un autre appareil.';
+  $('calstate').textContent=(custom?'Correction de ce micro : × '+factor.toFixed(2)+' (étalonnée).':'Correction par défaut : × '+DEF_K.toFixed(2)+' (valeur mesurée sur iPhone).')+' '+(k4set?'Résonance rapide (F4) : correction × '+k4.toFixed(2)+'.':'Résonance rapide (F4) : pas encore étalonnée sur cet appareil, faites-le une fois avec le son de référence.');
   $('calreset').hidden=!custom;$('kin').value=factor.toFixed(2);
 }
 $('calgo').onclick=async()=>{await refTruth();if(!running&&!(await start()))return;calFr=[];calStart=performance.now();};
 function setK(k){factor=k;custom=true;try{localStorage.setItem(LSF,JSON.stringify({k}));}catch(e){}showCal();}
-$('calreset').onclick=()=>{factor=DEF_K;custom=false;try{localStorage.removeItem(LSF);}catch(e){}showCal();};
+$('calreset').onclick=()=>{factor=DEF_K;custom=false;k4=1;k4set=false;try{localStorage.removeItem(LSF);localStorage.removeItem(LSF4);}catch(e){}showCal();};
 $('kset').onclick=()=>{const k=parseFloat(($('kin').value||'').replace(',','.'));if(k>0.7&&k<2){setK(k);$('calmsg').textContent='Correction enregistrée.';}else $('calmsg').textContent='Entrez une valeur entre 0,7 et 2, par exemple 1,14.';};
 function calTick(now,r){
   if(!calStart)return false;
@@ -317,6 +320,7 @@ function calTick(now,r){
   const loud=pct(calFr.map(f=>f.e),0.9),k=calFr.filter(f=>f.e>=loud*0.25);
   const mf0=med(k.map(f=>f.f0)),mf2=med(k.map(f=>f.f2));
   if(Math.abs(mf0/REFM.f0-1)>0.12){$('calmsg').textContent='Le son capté ne ressemble pas au son de référence (hauteur '+Math.round(mf0)+' Hz au lieu de '+Math.round(REFM.f0)+'). Pièce plus calme, appareil plus proche, puis recommencez.';return false;}
+  const C4=k.filter(f=>f.f4);if(REFM.f4&&C4.length>40){k4=REFM.f4/med(C4.map(f=>f.f4));k4set=true;try{localStorage.setItem(LSF4,JSON.stringify({k:k4}));}catch(e){}}
   setK(REFM.f2/mf2);$('calmsg').textContent='Étalonnage réussi : ce micro entend '+Math.round(mf2)+' Hz là où le son de référence vaut '+Math.round(REFM.f2)+' Hz. Vous pouvez arrêter le son.';
   frames=[];hist=[];return false;
 }
