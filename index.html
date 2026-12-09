@@ -116,6 +116,8 @@ async function start(){
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});}
   catch(e){$('status').textContent='Micro refusé ou occupé (pendant un appel, utilisez un ordinateur).';return false;}
   ctx=new (window.AudioContext||window.webkitAudioContext)();decim=ctx.sampleRate/FS;
+  try{await ctx.resume();}catch(e){}
+  ctx.onstatechange=()=>{if(running&&ctx.state!=='running'){try{ctx.resume();}catch(e){}}}; // l'iPhone peut mettre l'audio en veille
   let node=ctx.createMediaStreamSource(stream);
   for(let i=0;i<2;i++){const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=4800;node.connect(lp);node=lp;}
   an=ctx.createAnalyser();an.fftSize=Math.pow(2,Math.ceil(Math.log2(512*decim+4)));
@@ -195,8 +197,8 @@ function loop(){
   const x=new Float32Array(512),off=buf.length-1-511*decim;
   for(let i=0;i<512;i++){const q=off+i*decim,k=Math.floor(q),fr=q-k;x[i]=buf[k]*(1-fr)+buf[Math.min(k+1,buf.length-1)]*fr;}
   const now=performance.now(),r=analyse(x);
-  if(r){r.t=now;r.e=rmsOf(x);}
-  if(calTick(now,r)){requestAnimationFrame(loop);return;}
+  const e=rmsOf(x);if(r){r.t=now;r.e=e;}
+  if(calTick(now,r,e)){requestAnimationFrame(loop);return;}
   if(r)frames.push(r);
   update(now);
   requestAnimationFrame(loop);
@@ -305,18 +307,19 @@ function showCal(){
   $('calstate').textContent=(custom?'Correction de ce micro : × '+factor.toFixed(2)+' (étalonnée).':'Correction par défaut : × '+DEF_K.toFixed(2)+' (valeur mesurée sur iPhone).')+' '+(k4set?'Résonance rapide (F4) : correction × '+k4.toFixed(2)+'.':'Résonance rapide (F4) : pas encore étalonnée sur cet appareil, faites-le une fois avec le son de référence.');
   $('calreset').hidden=!custom;$('kin').value=factor.toFixed(2);
 }
-$('calgo').onclick=async()=>{await refTruth();if(!running&&!(await start()))return;calFr=[];calStart=performance.now();};
+$('calgo').onclick=async()=>{$('calmsg').textContent='Préparation…';await refTruth();if(running)stop();if(!(await start()))return;calFr=[];calLvl=0;calN=0;calStart=performance.now();};
+let calLvl=0,calN=0;
 function setK(k){factor=k;custom=true;try{localStorage.setItem(LSF,JSON.stringify({k}));}catch(e){}showCal();}
 $('calreset').onclick=()=>{factor=DEF_K;custom=false;k4=1;k4set=false;try{localStorage.removeItem(LSF);localStorage.removeItem(LSF4);}catch(e){}showCal();};
 $('kset').onclick=()=>{const k=parseFloat(($('kin').value||'').replace(',','.'));if(k>0.7&&k<2){setK(k);$('calmsg').textContent='Correction enregistrée.';}else $('calmsg').textContent='Entrez une valeur entre 0,7 et 2, par exemple 1,14.';};
-function calTick(now,r){
+function calTick(now,r,e){
   if(!calStart)return false;
-  if(r)calFr.push(r);
-  const T=23100,left=Math.max(0,Math.ceil((calStart+T-now)/1000));
-  $('calmsg').textContent='Écoute du son de référence : encore '+left+' s.';
+  if(r)calFr.push(r);calN++;calLvl=Math.max(calLvl*0.97,e||0);
+  const T=23100,left=Math.max(0,Math.ceil((calStart+T-now)/1000)),bars=Math.min(10,Math.round(Math.log10((calLvl||1e-6)/0.002)*5));
+  $('calmsg').textContent='Écoute du son de référence : encore '+left+' s · niveau '+'▮'.repeat(Math.max(0,bars))+'▯'.repeat(10-Math.max(0,bars))+' · son reconnu : '+Math.round(100*calFr.length/Math.max(1,calN))+' %';
   if(now-calStart<T)return true;
   calStart=0;
-  if(calFr.length<150){$('calmsg').textContent='Pas assez de son capté. Rapprochez l\'appareil qui joue le son, montez un peu le volume, et recommencez.';return false;}
+  if(calFr.length<100){$('calmsg').textContent='Pas assez de son reconnu ('+calFr.length+' mesures sur '+calN+'). Si la barre de niveau restait vide, le micro ne recevait rien : arrêtez et relancez la page. Si elle bougeait, rapprochez l\'appareil qui joue le son et recommencez.';return false;}
   const loud=pct(calFr.map(f=>f.e),0.9),k=calFr.filter(f=>f.e>=loud*0.25);
   const mf0=med(k.map(f=>f.f0)),mf2=med(k.map(f=>f.f2));
   if(Math.abs(mf0/REFM.f0-1)>0.12){$('calmsg').textContent='Le son capté ne ressemble pas au son de référence (hauteur '+Math.round(mf0)+' Hz au lieu de '+Math.round(REFM.f0)+'). Pièce plus calme, appareil plus proche, puis recommencez.';return false;}
